@@ -30,3 +30,13 @@ Une ligne par décision non couverte par `docs/SPEC.md` (règle 12.2).
 - Grilles d'accords : la première ligne de texte qui n'est ni une ligne d'accords ni un titre de section est prise comme titre ; les signes de mesure (`|`, `%`, `x2`, `N.C.`) ne comptent pas dans la règle des 70 %.
 - Import MIDI (priorité 2) : non réalisé dans cette version, le fichier est refusé avec un message qui propose de passer par MusicXML ou Guitar Pro.
 - Démonstrations : « Ode à la joie » (Beethoven, domaine public) et deux suites d'accords génériques, écrites en alphaTex dans `public/demos/`, sans titre dans le fichier (le titre affiché vient des traductions).
+- Dictionnaire d'accords : « la note la plus grave » de 8.2 est la hauteur la plus grave qui sonne, et non la corde la plus grave (une corde à vide peut sonner sous une note frettée d'une corde plus grave). Le test du dictionnaire qui regardait la corde la plus grave a été corrigé dans ce sens.
+- Onglet Adapter : les numéros de doigts sont dessinés par la couche de marquage (petit chiffre en haut à droite de chaque note), dans les trois affichages ; l'effet de doigté natif d'alphaTab est désactivé, car il n'affiche pas les doigts des accords en tablature seule.
+- Onglet Adapter : le marquage combine les couleurs par note d'alphaTab (`Note.style`) et des formes superposées placées avec sa table d'emplacements (`boundsLookup`), pour rester lisible sans la couleur.
+- Onglet Adapter : la banque de sons `sonivox.sf2` est demandée au premier appui sur Lecture (`loadSoundFontFromUrl`), jamais avant.
+- Onglet Adapter : l'impression passe par l'impression du système et `print.css`, pas par la fenêtre d'impression d'alphaTab (fenêtre surgissante, incompatible avec la politique de sécurité de contenu).
+- Onglet Adapter : la boucle se règle par deux champs « de la mesure » et « à la mesure », sans geste de glisser (10.6).
+- Onglet Adapter : l'affichage original et adapté l'un au-dessus de l'autre n'est proposé qu'à partir de 1 024 px de large.
+- Onglet Adapter : pour une tablature texte, les hampes de rythme sous la tablature sont masquées.
+- Vue Grille : les diagrammes sont calculés pour la guitare ; avec une basse comme instrument par défaut, la guitare 6 cordes standard est utilisée.
+- Priorité 2 non réalisée dans cette version : choix d'un autre placement en touchant une note (verrouillage), liste des fichiers récents, choix du canal d'une interface multicanale, annotations des lignes de texte d'une tablature.
