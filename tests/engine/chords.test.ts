@@ -199,8 +199,9 @@ describe('chord dictionary (8.2, 8.6)', () => {
           .filter((x): x is { string: number; fret: number; finger: Finger | null } => x.fret !== null);
         expect(validateShape(shape, GUITAR, NO_MIDDLE)).toEqual([]);
         // The root is the lowest note unless inversions are asked for.
-        const lowest = shape[0];
-        expect((GUITAR.tuning[lowest.string - 1] + lowest.fret) % 12).toBe(root);
+        // "Lowest" is the lowest pitch: an open string can sound under a fretted lower string.
+        const lowest = Math.min(...shape.map((x) => GUITAR.tuning[x.string - 1] + x.fret));
+        expect(lowest % 12).toBe(root);
         const sounding = shape.length;
         expect(sounding).toBeGreaterThanOrEqual(type === '5' ? 2 : 3);
       }

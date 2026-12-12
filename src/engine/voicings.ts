@@ -166,7 +166,6 @@ function enumeratePatterns(
       pending: number,
       lo: number,
       hi: number,
-      inverted: boolean,
     ): void => {
       if (i === strings) {
         if (sounding < minSounding) return;
@@ -175,6 +174,14 @@ function enumeratePatterns(
           if (f !== null) present.add((open[k] + f) % 12);
         });
         for (const pc of essential) if (!present.has(pc)) return;
+        // The root, or the imposed bass, must be the lowest note that sounds:
+        // an open string can be lower than a fretted note of a lower string.
+        let lowest = Number.POSITIVE_INFINITY;
+        frets.forEach((f, k) => {
+          if (f !== null) lowest = Math.min(lowest, open[k] + f);
+        });
+        const inverted = lowest % 12 !== bassPc;
+        if (inverted && (!inversions || spec.bass !== undefined)) return;
         const key = frets.map((f) => (f === null ? 'x' : f)).join('.');
         if (!seen.has(key)) seen.set(key, { frets: frets.slice(), inverted });
         return;
@@ -183,17 +190,11 @@ function enumeratePatterns(
       if (sounding + (strings - i) < minSounding) return;
       // Muted string.
       frets[i] = null;
-      walk(i + 1, sounding, innerMuted, sounding === 0 ? 0 : pending + 1, lo, hi, inverted);
+      walk(i + 1, sounding, innerMuted, sounding === 0 ? 0 : pending + 1, lo, hi);
       // Sounding string: at most one muted string between two sounding strings.
       const inner = innerMuted + pending;
       if (inner > 1) return;
       for (const f of options[i]) {
-        const pc = (open[i] + f) % 12;
-        let inv = inverted;
-        if (sounding === 0 && pc !== bassPc) {
-          if (!inversions || spec.bass !== undefined) continue;
-          inv = true;
-        }
         let nlo = lo;
         let nhi = hi;
         if (f > 0) {
@@ -202,11 +203,11 @@ function enumeratePatterns(
           if (spanMm(nlo + capo, nhi + capo, scale) > maxSpan + 1e-9) continue;
         }
         frets[i] = f;
-        walk(i + 1, sounding + 1, inner, 0, nlo, nhi, inv);
+        walk(i + 1, sounding + 1, inner, 0, nlo, nhi);
       }
       frets[i] = null;
     };
-    walk(0, 0, 0, 0, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, false);
+    walk(0, 0, 0, 0, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY);
   }
   return [...seen.values()];
 }
