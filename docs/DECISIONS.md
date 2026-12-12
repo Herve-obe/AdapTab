@@ -40,3 +40,7 @@ Une ligne par décision non couverte par `docs/SPEC.md` (règle 12.2).
 - Onglet Adapter : pour une tablature texte, les hampes de rythme sous la tablature sont masquées.
 - Vue Grille : les diagrammes sont calculés pour la guitare ; avec une basse comme instrument par défaut, la guitare 6 cordes standard est utilisée.
 - Priorité 2 non réalisée dans cette version : choix d'un autre placement en touchant une note (verrouillage), liste des fichiers récents, choix du canal d'une interface multicanale, annotations des lignes de texte d'une tablature.
+- Onglet Accords : dans la forme standard grisée, les points tenus par un doigt indisponible sont des cercles vides, avec la légende « Cercle vide : doigt indisponible ».
+- Onglet Accords : sur une basse, le choix de la basse imposée, l'option renversements et le choix notes ou degrés sont masqués, car sans effet.
+- Onglet Accords : 24 favoris au plus, conservés sous la forme accordage, fondamentale, type, basse, renversements, cases.
+- Onglet Accords : la triade majeure est titrée « Fa majeur » ; les autres accords gardent le symbole (« Sim », « Mi♭maj7 ») ; les degrés sont écrits 1, ♭3, 5, ♭7, 9 ; un diagramme montre toujours au moins cinq cases.
