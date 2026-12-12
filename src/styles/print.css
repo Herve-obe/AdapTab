@@ -1,0 +1,62 @@
+/* Print style sheet (docs/SPEC.md section 6.5): score and/or tablature, then the
+   adaptation report on the last page. */
+
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --text: #000000;
+    --text-secondary: #222222;
+    --text-muted: #444444;
+    --border: rgba(0, 0, 0, 0.3);
+    --border-strong: rgba(0, 0, 0, 0.6);
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  .app-header,
+  .app-nav,
+  .skip-link,
+  .no-print,
+  button,
+  .btn {
+    display: none !important;
+  }
+
+  .app,
+  .app-main,
+  .page {
+    display: block;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+  }
+
+  .card {
+    border: 0;
+    padding: 0;
+    break-inside: avoid;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-break-before {
+    break-before: page;
+  }
+
+  a {
+    color: #000000;
+    text-decoration: none;
+  }
+}
+
+.print-only {
+  display: none;
+}
