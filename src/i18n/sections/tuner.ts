@@ -67,7 +67,24 @@ export const tunerFr = {
   'tuner.input.unnamed': 'Entrée {n}',
   'tuner.input.hint': 'La liste des entrées apparaît après l’autorisation du micro.',
   'tuner.input.fallback': 'L’entrée choisie n’est pas disponible. L’entrée par défaut est utilisée.',
+  'tuner.channel': 'Canal d’entrée',
+  'tuner.channel.default': 'Par défaut',
+  'tuner.channel.n': 'Canal {n}',
+  'tuner.channel.hint': 'Avec une carte son à plusieurs entrées, choisissez le canal où l’instrument est branché.',
+  'tuner.channel.unavailable': 'Le canal choisi est absent de cette entrée. Le réglage par défaut est utilisé.',
   'tuner.song': 'Accorder comme ce morceau',
+
+  'tuner.custom.option': 'Personnalisé',
+  'tuner.custom.title': 'Accordage personnalisé',
+  'tuner.custom.string': 'Corde {n}',
+  'tuner.custom.lower': 'Baisser la corde {n} d’un demi-ton',
+  'tuner.custom.raise': 'Monter la corde {n} d’un demi-ton',
+  'tuner.custom.offset.none': 'standard',
+  'tuner.custom.offset.one': '{value} demi-ton',
+  'tuner.custom.offset.many': '{value} demi-tons',
+  'tuner.custom.hint':
+    'Un appui par demi-ton, jusqu’à {down} demi-tons sous l’accordage standard et {up} au-dessus. Votre accordage est gardé sur cet appareil.',
+  'tuner.custom.reset': 'Revenir à l’accordage standard',
 
   'tuner.error.unsupported':
     'Ce navigateur ne donne pas accès au micro. Ouvrez AdapTab dans un navigateur récent, à une adresse sécurisée (https).',
@@ -156,7 +173,24 @@ export const tunerEn: Record<keyof typeof tunerFr, string> = {
   'tuner.input.unnamed': 'Input {n}',
   'tuner.input.hint': 'The list of inputs appears once the microphone is allowed.',
   'tuner.input.fallback': 'The chosen input is not available. The default input is used.',
+  'tuner.channel': 'Input channel',
+  'tuner.channel.default': 'Default',
+  'tuner.channel.n': 'Channel {n}',
+  'tuner.channel.hint': 'With an audio interface that has several inputs, choose the channel the instrument is plugged into.',
+  'tuner.channel.unavailable': 'The chosen channel is missing from this input. The default setting is used.',
   'tuner.song': 'Tune like this piece',
+
+  'tuner.custom.option': 'Custom',
+  'tuner.custom.title': 'Custom tuning',
+  'tuner.custom.string': 'String {n}',
+  'tuner.custom.lower': 'Lower string {n} by a semitone',
+  'tuner.custom.raise': 'Raise string {n} by a semitone',
+  'tuner.custom.offset.none': 'standard',
+  'tuner.custom.offset.one': '{value} semitone',
+  'tuner.custom.offset.many': '{value} semitones',
+  'tuner.custom.hint':
+    'One press per semitone, down to {down} semitones below the standard tuning and up to {up} above. Your tuning is kept on this device.',
+  'tuner.custom.reset': 'Back to the standard tuning',
 
   'tuner.error.unsupported':
     'This browser gives no access to the microphone. Open AdapTab in a recent browser, at a secure address (https).',

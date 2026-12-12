@@ -3,6 +3,7 @@
 // played: the graph has no output. The measures themselves live in `tuner-core.ts`.
 
 import { audioInputSupported } from './devices';
+import { countChannels, MAX_INPUT_CHANNELS, resolveChannel } from './input-channel';
 import { ANALYSES_PER_SECOND, TunerEngine, type TunerConfig, type TunerReading } from './tuner-core';
 
 /** Why the tuner could not start. */
@@ -31,6 +32,8 @@ export interface TunerOptions {
   config: TunerConfig;
   /** Audio input chosen by the user, null for the system default. */
   deviceId: string | null;
+  /** Channel of the input that feeds the analysis, from 0; null for the default behaviour. */
+  channel: number | null;
   /** Called about 30 times per second with the current reading. */
   onReading: (reading: TunerReading) => void;
   /** Called when the input stops by itself, for example when it is unplugged. */
@@ -42,6 +45,10 @@ export interface TunerSession {
   readonly deviceId: string | null;
   /** False when the chosen input was not available and the default one was used instead. */
   readonly usedChosenDevice: boolean;
+  /** Channels the input offers; 1 for a mono input or when the browser does not tell. */
+  readonly channelCount: number;
+  /** Channel really analysed, from 0; null when the default behaviour is in use. */
+  readonly channel: number | null;
   /** Changes the instrument, the tuning, the mode, the string or the concert pitch. */
   setConfig(config: TunerConfig): void;
   /** Stops the tracks, closes the audio context and releases the screen. Safe to call twice. */
@@ -52,13 +59,15 @@ export function tunerSupported(): boolean {
   return audioInputSupported() && typeof AudioContext !== 'undefined';
 }
 
-function audioConstraints(deviceId: string | null): MediaTrackConstraints {
+function audioConstraints(deviceId: string | null, everyChannel: boolean): MediaTrackConstraints {
   return {
     // Voice processing would bend the pitch and pump the level: all of it is off.
     echoCancellation: false,
     noiseSuppression: false,
     autoGainControl: false,
-    channelCount: 1,
+    // One channel, unless the user chose a channel of a multichannel interface:
+    // then as many as the input has. It is only a wish, so a mono microphone still opens.
+    channelCount: everyChannel ? { ideal: MAX_INPUT_CHANNELS } : 1,
     ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
   };
 }
@@ -84,17 +93,38 @@ function toTunerError(error: unknown): TunerError {
   }
 }
 
-async function openStream(deviceId: string | null): Promise<{ stream: MediaStream; usedChosenDevice: boolean }> {
+function requestStream(deviceId: string | null, everyChannel: boolean): Promise<MediaStream> {
+  return navigator.mediaDevices.getUserMedia({ audio: audioConstraints(deviceId, everyChannel), video: false });
+}
+
+/** Opens one input: with every channel when asked, otherwise (or if that fails) with a single one. */
+async function openInput(deviceId: string | null, everyChannel: boolean): Promise<MediaStream> {
+  if (everyChannel) {
+    try {
+      return await requestStream(deviceId, true);
+    } catch (error) {
+      // A refusal or a missing input is final. Anything else is tried again as before.
+      const name = errorName(error);
+      if (toTunerError(error).code === 'denied' || name === 'OverconstrainedError' || name === 'NotFoundError') {
+        throw error;
+      }
+    }
+  }
+  return requestStream(deviceId, false);
+}
+
+async function openStream(
+  deviceId: string | null,
+  everyChannel: boolean,
+): Promise<{ stream: MediaStream; usedChosenDevice: boolean }> {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints(deviceId), video: false });
-    return { stream, usedChosenDevice: true };
+    return { stream: await openInput(deviceId, everyChannel), usedChosenDevice: true };
   } catch (error) {
     // The remembered input may be unplugged today: fall back on the default one.
     const name = errorName(error);
     if (deviceId && (name === 'OverconstrainedError' || name === 'NotFoundError')) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints(null), video: false });
-        return { stream, usedChosenDevice: false };
+        return { stream: await openInput(null, everyChannel), usedChosenDevice: false };
       } catch (fallbackError) {
         throw toTunerError(fallbackError);
       }
@@ -169,7 +199,7 @@ export async function startTuner(options: TunerOptions): Promise<TunerSession> {
   let stream: MediaStream;
   let usedChosenDevice: boolean;
   try {
-    ({ stream, usedChosenDevice } = await openStream(options.deviceId));
+    ({ stream, usedChosenDevice } = await openStream(options.deviceId, options.channel !== null));
   } catch (error) {
     void context.close().catch(() => undefined);
     throw error;
@@ -178,11 +208,18 @@ export async function startTuner(options: TunerOptions): Promise<TunerSession> {
   const engine = new TunerEngine(options.config);
   const lock = new ScreenLock();
   let source: MediaStreamAudioSourceNode;
+  let splitter: ChannelSplitterNode | null = null;
   let highPass: BiquadFilterNode;
   let analyser: AnalyserNode;
+  // The real channel count comes from the open track, not from what was asked.
+  const track = stream.getAudioTracks()[0];
+  const settings = track?.getSettings();
+  const channels = countChannels(settings?.channelCount, track?.getCapabilities?.().channelCount?.max);
+  const channel = resolveChannel(options.channel, channels.stream);
   try {
     if (context.state === 'suspended') await context.resume();
-    // Graph: stream source, 20 Hz high-pass, analyser. No connection to the destination.
+    // Graph: stream source, chosen channel if any, 20 Hz high-pass, analyser. No
+    // connection to the destination.
     source = context.createMediaStreamSource(stream);
     highPass = context.createBiquadFilter();
     highPass.type = 'highpass';
@@ -191,7 +228,14 @@ export async function startTuner(options: TunerOptions): Promise<TunerSession> {
     analyser = context.createAnalyser();
     analyser.smoothingTimeConstant = 0;
     analyser.fftSize = engine.windowSize(context.sampleRate);
-    source.connect(highPass);
+    if (channel === null) {
+      source.connect(highPass);
+    } else {
+      // One output per channel of the stream: only the chosen one goes on.
+      splitter = context.createChannelSplitter(channels.stream);
+      source.connect(splitter);
+      splitter.connect(highPass, channel);
+    }
     highPass.connect(analyser);
   } catch (error) {
     stopStream(stream);
@@ -222,6 +266,7 @@ export async function startTuner(options: TunerOptions): Promise<TunerSession> {
     stopStream(stream);
     try {
       source.disconnect();
+      splitter?.disconnect();
       highPass.disconnect();
     } catch {
       // Already disconnected.
@@ -238,10 +283,11 @@ export async function startTuner(options: TunerOptions): Promise<TunerSession> {
 
   lock.acquire();
 
-  const settings = stream.getAudioTracks()[0]?.getSettings();
   return {
     deviceId: settings?.deviceId ?? null,
     usedChosenDevice,
+    channelCount: channels.available,
+    channel,
     setConfig: (config) => engine.setConfig(config),
     stop,
   };

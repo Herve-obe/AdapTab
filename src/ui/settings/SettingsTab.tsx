@@ -251,7 +251,8 @@ function AudioInputField() {
       label={t('settings.input')}
       value={audioInputId ?? DEFAULT_INPUT}
       options={options}
-      onChange={(value) => update({ audioInputId: value === DEFAULT_INPUT ? null : value })}
+      // A channel belongs to its input: another input starts on the default behaviour.
+      onChange={(value) => update({ audioInputId: value === DEFAULT_INPUT ? null : value, audioInputChannel: null })}
       hint={t(locked ? 'settings.input.hint.locked' : 'settings.input.hint')}
     />
   );

@@ -4,7 +4,10 @@
 import type { TunerKind, TunerMode } from '../../audio/tuner-core';
 import { defaultPreset, instrumentKind, presetsFor, type InstrumentId } from '../../engine/instruments';
 
+/** Tuning of the opened piece. */
 export const CUSTOM_TUNING_ID = 'custom';
+/** Tuning defined by the user in the editor; its notes are kept with the settings. */
+export const USER_TUNING_ID = 'user';
 
 export interface CustomTuning {
   instrument: InstrumentId;
@@ -15,7 +18,10 @@ export interface CustomTuning {
 
 export interface TunerSelection {
   instrument: InstrumentId;
-  /** Identifier of a preset, or `CUSTOM_TUNING_ID` for the tuning of the opened piece. */
+  /**
+   * Identifier of a preset, `CUSTOM_TUNING_ID` for the tuning of the opened piece,
+   * or `USER_TUNING_ID` for the custom tuning of the user.
+   */
   tuningId: string;
   custom: CustomTuning | null;
   mode: TunerMode;
@@ -42,10 +48,22 @@ export function rememberSelection(selection: TunerSelection): void {
   remembered = selection;
 }
 
-/** Tuning and kind of instrument of a selection. */
-export function resolveTuning(selection: TunerSelection): { kind: TunerKind; tuning: number[] } {
+/**
+ * Tuning and kind of instrument of a selection.
+ * @param userTuning custom tuning of the user for the instrument of the selection, if any
+ */
+export function resolveTuning(
+  selection: TunerSelection,
+  userTuning: number[] | null = null,
+): { kind: TunerKind; tuning: number[] } {
   if (selection.tuningId === CUSTOM_TUNING_ID && selection.custom) {
     return { kind: selection.custom.kind, tuning: selection.custom.tuning };
+  }
+  if (selection.tuningId === USER_TUNING_ID) {
+    // Nothing defined yet, or not for this instrument: the editor starts from the standard tuning.
+    const standard = defaultPreset(selection.instrument).tuning;
+    const fits = userTuning !== null && userTuning.length === standard.length;
+    return { kind: instrumentKind(selection.instrument), tuning: fits ? userTuning : standard };
   }
   const preset = presetsFor(selection.instrument).find((p) => p.id === selection.tuningId) ?? defaultPreset(selection.instrument);
   return { kind: instrumentKind(selection.instrument), tuning: preset.tuning };

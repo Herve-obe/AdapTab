@@ -1,11 +1,16 @@
 // Application settings (docs/SPEC.md sections 4.5 and 9.3).
 
 import { create } from 'zustand';
+import { sanitizeCustomTuning } from '../audio/custom-tuning';
+import { sanitizeChannel } from '../audio/input-channel';
+import { defaultPreset, INSTRUMENT_IDS, type InstrumentId } from '../engine/instruments';
 import { readJson, removeKey, STORAGE_KEYS, writeJson } from './storage';
 
 export type LanguageSetting = 'auto' | 'fr' | 'en';
 export type ThemeSetting = 'system' | 'light' | 'dark';
 export type NoteNamesSetting = 'auto' | 'latin' | 'letters';
+/** Custom tuning of the tuner for each instrument: MIDI notes, string 1 (highest) first. */
+export type CustomTunings = Partial<Record<InstrumentId, number[]>>;
 
 export interface Settings {
   language: LanguageSetting;
@@ -14,7 +19,10 @@ export interface Settings {
   a4: number;
   /** Chosen audio input device, null for the system default. */
   audioInputId: string | null;
+  /** Channel of the audio input that feeds the tuner, from 0; null for the default behaviour. */
+  audioInputChannel: number | null;
   noteNames: NoteNamesSetting;
+  customTunings: CustomTunings;
 }
 
 export interface SettingsState extends Settings {
@@ -27,11 +35,25 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   a4: 440,
   audioInputId: null,
+  audioInputChannel: null,
   noteNames: 'auto',
+  customTunings: {},
 };
 
 export const A4_MIN = 415;
 export const A4_MAX = 466;
+
+/** Keeps the custom tunings that fit their instrument; a damaged one falls back on the standard tuning. */
+function sanitizeCustomTunings(stored: unknown): CustomTunings {
+  const tunings: CustomTunings = {};
+  if (!stored || typeof stored !== 'object') return tunings;
+  const entries = stored as Record<string, unknown>;
+  for (const id of INSTRUMENT_IDS) {
+    const tuning = sanitizeCustomTuning(entries[id], defaultPreset(id).tuning);
+    if (tuning) tunings[id] = tuning;
+  }
+  return tunings;
+}
 
 function sanitize(stored: Partial<Settings> | null): Settings {
   const s = stored && typeof stored === 'object' ? stored : {};
@@ -41,18 +63,32 @@ function sanitize(stored: Partial<Settings> | null): Settings {
     theme: s.theme === 'light' || s.theme === 'dark' ? s.theme : 'system',
     a4,
     audioInputId: typeof s.audioInputId === 'string' ? s.audioInputId : null,
+    audioInputChannel: sanitizeChannel(s.audioInputChannel),
     noteNames: s.noteNames === 'latin' || s.noteNames === 'letters' ? s.noteNames : 'auto',
+    customTunings: sanitizeCustomTunings(s.customTunings),
   };
 }
 
 function snapshot(s: SettingsState): Settings {
-  return { language: s.language, theme: s.theme, a4: s.a4, audioInputId: s.audioInputId, noteNames: s.noteNames };
+  return {
+    language: s.language,
+    theme: s.theme,
+    a4: s.a4,
+    audioInputId: s.audioInputId,
+    audioInputChannel: s.audioInputChannel,
+    noteNames: s.noteNames,
+    customTunings: s.customTunings,
+  };
 }
 
 export const useSettings = create<SettingsState>((set, get) => ({
   ...sanitize(readJson<Partial<Settings>>(STORAGE_KEYS.settings)),
   update: (patch) => {
-    set((s) => sanitize({ ...snapshot(s), ...patch }));
+    set((s) => {
+      const next = sanitize({ ...snapshot(s), ...patch });
+      // Same object while the tunings are untouched: the tuner does not restart its measure.
+      return patch.customTunings === undefined ? { ...next, customTunings: s.customTunings } : next;
+    });
     writeJson(STORAGE_KEYS.settings, snapshot(get()));
   },
   reset: () => {

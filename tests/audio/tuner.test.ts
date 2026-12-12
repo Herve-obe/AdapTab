@@ -2,7 +2,8 @@
 // Every signal comes from a seeded generator: the tests are deterministic.
 
 import { describe, expect, it } from 'vitest';
-import { TUNING_PRESETS } from '../../src/engine/instruments';
+import { customStringRange } from '../../src/audio/custom-tuning';
+import { defaultPreset, INSTRUMENT_IDS, instrumentKind, TUNING_PRESETS } from '../../src/engine/instruments';
 import {
   acceptMeasure,
   centsBetween,
@@ -566,6 +567,57 @@ describe('first stable measure (9.4)', () => {
       expect(first, 'a stable measure is reached').toBeGreaterThanOrEqual(0);
       console.info(`${name}: first stable measure ${readings[first].afterMs.toFixed(0)} ms after the attack`);
       expect(readings[first].afterMs).toBeLessThan(500);
+    });
+  }
+});
+
+describe('custom tuning (7.3, priority 2): behaves like a provided tuning', () => {
+  // The two ends of what the editor allows, for every instrument: each string at
+  // the bottom of its range, then at the top.
+  const CUSTOM: Case[] = INSTRUMENT_IDS.flatMap((id) => {
+    const standard = defaultPreset(id).tuning;
+    const kind = instrumentKind(id);
+    return [
+      { name: `${id}, every string at its lowest`, kind, tuning: standard.map((midi) => customStringRange(midi).min) },
+      { name: `${id}, every string at its highest`, kind, tuning: standard.map((midi) => customStringRange(midi).max) },
+    ];
+  });
+
+  for (const c of CUSTOM) {
+    it(`${c.name}: automatic mode finds each string within the allowed error`, () => {
+      c.tuning.forEach((midi, stringIndex) => {
+        for (const detuning of [-30, 0, 30]) {
+          const frequency = midiToFrequency(midi) * Math.pow(2, detuning / 1200);
+          const signal = note(frequency, signalLength(c.kind), 3000 * midi + detuning);
+          const readings = run(new TunerEngine(config(c, 'auto')), signal, c.kind);
+          expect(readings).toHaveLength(FRAMES);
+          for (const reading of readings) {
+            const label = `${c.name}, string ${stringIndex + 1}, ${detuning} cents`;
+            expect(reading.accepted, label).toBe(true);
+            expect(reading.pitch, label).not.toBeNull();
+            const pitch = reading.pitch!;
+            expect(pitch.stringIndex, label).toBe(stringIndex);
+            expect(pitch.midi, label).toBe(midi);
+            expect(Math.abs(pitch.cents - detuning), label).toBeLessThanOrEqual(tolerance(frequency));
+          }
+          const last = readings[readings.length - 1].pitch!;
+          expect(last.state).toBe(detuning < 0 ? 'low' : detuning > 0 ? 'high' : 'in-tune');
+        }
+      });
+    });
+
+    it(`${c.name}: string mode aims at the chosen string`, () => {
+      c.tuning.forEach((midi, stringIndex) => {
+        const frequency = midiToFrequency(midi) * Math.pow(2, 5 / 1200);
+        const signal = note(frequency, signalLength(c.kind), 4000 * midi + stringIndex);
+        for (const reading of run(new TunerEngine(config(c, 'string', stringIndex)), signal, c.kind)) {
+          const label = `${c.name}, string ${stringIndex + 1}`;
+          expect(reading.accepted, label).toBe(true);
+          expect(reading.pitch!.stringIndex, label).toBe(stringIndex);
+          expect(reading.pitch!.midi, label).toBe(midi);
+          expect(Math.abs(reading.pitch!.cents - 5), label).toBeLessThanOrEqual(tolerance(frequency));
+        }
+      });
     });
   }
 });

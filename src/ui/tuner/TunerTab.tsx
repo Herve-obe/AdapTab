@@ -1,12 +1,14 @@
-// Tuner tab (docs/SPEC.md sections 4.3 and 7): input, instrument and tuning,
-// three modes, dial in cents, level meter, adjustable concert pitch.
+// Tuner tab (docs/SPEC.md sections 4.3 and 7): input and its channel, instrument
+// and tuning (provided, of the piece or custom), three modes, dial in cents, level
+// meter, adjustable concert pitch.
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { prefersFlats } from '../../audio/custom-tuning';
 import { listAudioInputs, type AudioInput } from '../../audio/devices';
 import { pluck } from '../../audio/pluck';
 import { midiToFrequency, type TunerConfig, type TunerMode, type TuningState } from '../../audio/tuner-core';
 import { pitchClassName } from '../../engine/chords';
-import { INSTRUMENT_IDS, presetsFor, type InstrumentId } from '../../engine/instruments';
+import { defaultPreset, INSTRUMENT_IDS, presetsFor, type InstrumentId } from '../../engine/instruments';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useProfile } from '../../state/profile';
 import { useSession } from '../../state/session';
@@ -17,11 +19,13 @@ import { Icon, type IconName } from '../components/Icon';
 import { LevelMeter, levelZone, type LevelZone } from '../components/LevelMeter';
 import { Segmented } from '../components/Segmented';
 import { SelectField } from '../components/SelectField';
+import { CustomTuningEditor } from './CustomTuningEditor';
 import {
   CUSTOM_TUNING_ID,
   initialSelection,
   rememberSelection,
   resolveTuning,
+  USER_TUNING_ID,
   withInstrument,
   withSongTuning,
   withTuning,
@@ -108,6 +112,8 @@ export default function TunerTab() {
   const defaultInstrument = useProfile((s) => s.defaultInstrument);
   const a4 = useSettings((s) => s.a4);
   const audioInputId = useSettings((s) => s.audioInputId);
+  const audioInputChannel = useSettings((s) => s.audioInputChannel);
+  const customTunings = useSettings((s) => s.customTunings);
   const updateSettings = useSettings((s) => s.update);
   const songTuning = useSession((s) => s.songTuning);
   const requestTuner = useSession((s) => s.requestTuner);
@@ -123,7 +129,11 @@ export default function TunerTab() {
   }, [requestTuner]);
   useEffect(() => rememberSelection(selection), [selection]);
 
-  const { kind, tuning } = useMemo(() => resolveTuning(selection), [selection]);
+  // The custom tuning of the user lives with the settings, one per instrument.
+  const standardTuning = defaultPreset(selection.instrument).tuning;
+  const userTuning = customTunings[selection.instrument] ?? null;
+  const editingCustom = selection.tuningId === USER_TUNING_ID;
+  const { kind, tuning } = useMemo(() => resolveTuning(selection, userTuning), [selection, userTuning]);
   const stringIndex = Math.min(selection.stringIndex, tuning.length - 1);
   const config = useMemo<TunerConfig>(
     () => ({ kind, tuning, mode: selection.mode, stringIndex, a4 }),
@@ -136,7 +146,8 @@ export default function TunerTab() {
   const pitch = frame?.pitch ?? null;
   const inputs = useAudioInputs(`${phase}:${tuner.activeDeviceId ?? ''}`);
 
-  const preferFlats = selection.tuningId === 'guitar-half-down';
+  const preferFlats =
+    selection.tuningId === 'guitar-half-down' || (editingCustom && prefersFlats(tuning, standardTuning));
   const noteName = useCallback((midi: number) => pitchClassName(midi, naming, preferFlats), [naming, preferFlats]);
   const stringNumber = (index: number) => index + 1;
 
@@ -203,15 +214,30 @@ export default function TunerTab() {
   // ---------- Actions ----------
 
   const toggle = () => {
-    if (phase === 'idle') tuner.start(audioInputId);
+    if (phase === 'idle') tuner.start(audioInputId, audioInputChannel);
     else tuner.stop();
   };
 
   const chooseInput = (value: string) => {
     const id = value === '' ? null : value;
-    updateSettings({ audioInputId: id });
+    // A channel belongs to its input: another input starts on the default behaviour.
+    updateSettings({ audioInputId: id, audioInputChannel: null });
     // Choosing an input is a user action: the tuner can restart on it at once.
-    if (phase !== 'idle') tuner.start(id);
+    if (phase !== 'idle') tuner.start(id, null);
+  };
+
+  const chooseChannel = (value: string) => {
+    const channel = value === '' ? null : Number(value);
+    updateSettings({ audioInputChannel: channel });
+    if (phase !== 'idle') tuner.start(audioInputId, channel);
+  };
+
+  /** Keeps the custom tuning of the current instrument; null goes back to the standard tuning. */
+  const setUserTuning = (next: number[] | null) => {
+    const tunings = { ...customTunings };
+    if (next === null) delete tunings[selection.instrument];
+    else tunings[selection.instrument] = next;
+    updateSettings({ customTunings: tunings });
   };
 
   const setA4 = (value: number) => updateSettings({ a4: Math.min(A4_MAX, Math.max(A4_MIN, Math.round(value))) });
@@ -224,11 +250,23 @@ export default function TunerTab() {
   if (selection.custom && selection.custom.instrument === selection.instrument) {
     tuningOptions.push({ value: CUSTOM_TUNING_ID, label: t('tuning.custom') });
   }
+  tuningOptions.push({ value: USER_TUNING_ID, label: t('tuner.custom.option') });
   const inputOptions = [
     { value: '', label: t('tuner.input.default') },
     ...inputs.map((input, i) => ({ value: input.id, label: input.label || t('tuner.input.unnamed', { n: i + 1 }) })),
   ];
   const inputValue = audioInputId && inputs.some((input) => input.id === audioInputId) ? audioInputId : '';
+
+  // The channel choice only exists for an open input with several channels.
+  const channelCount = phase === 'idle' ? 1 : tuner.channelCount;
+  const channelOptions = [
+    { value: '', label: t('tuner.channel.default') },
+    ...Array.from({ length: channelCount }, (_, i) => ({ value: String(i), label: t('tuner.channel.n', { n: i + 1 }) })),
+  ];
+  // While running the list shows the channel really analysed.
+  const shownChannel = running ? tuner.activeChannel : audioInputChannel;
+  const channelValue = shownChannel !== null && shownChannel < channelCount ? String(shownChannel) : '';
+  const channelMissing = running && audioInputChannel !== null && tuner.activeChannel === null;
 
   const a4Id = useId();
   const displayId = useId();
@@ -379,6 +417,14 @@ export default function TunerTab() {
               options={tuningOptions}
               onChange={(value) => setSelection((s) => withTuning(s, value))}
             />
+            {editingCustom ? (
+              <CustomTuningEditor
+                standard={standardTuning}
+                tuning={tuning}
+                onChange={setUserTuning}
+                onReset={() => setUserTuning(null)}
+              />
+            ) : null}
             {songTuning ? (
               <div className="stack tuner-song">
                 <button
@@ -458,6 +504,15 @@ export default function TunerTab() {
               onChange={chooseInput}
               hint={inputs.length === 0 ? t('tuner.input.hint') : undefined}
             />
+            {channelCount > 1 ? (
+              <SelectField
+                label={t('tuner.channel')}
+                value={channelValue}
+                options={channelOptions}
+                onChange={chooseChannel}
+                hint={t(channelMissing ? 'tuner.channel.unavailable' : 'tuner.channel.hint')}
+              />
+            ) : null}
           </section>
 
           <details className="card tuner-help">
