@@ -2,6 +2,7 @@
 
 import {
   applyAdaptation,
+  barTexts,
   ensureTablature,
   exportAlphaTex,
   exportGuitarPro,
@@ -41,6 +42,7 @@ export function buildExport(kind: ExportKind, labels: AsciiExportLabels): Export
     const data = exportAsciiTab(state.result.notes, docs.extract.instrument, {
       title: `${source.title} (AdapTab)`,
       barStarts: docs.extract.context.barStarts,
+      barTexts: barTexts(docs.original, state.trackIndex),
       labels,
     });
     return { name, type: meta.type, data };

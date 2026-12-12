@@ -7,11 +7,12 @@
 import { looksLikeAsciiTab } from './ascii-tab';
 import { looksLikeChordSheet } from './chord-sheet';
 
-export type UnsupportedReason = 'powertab' | 'tabledit' | 'pdf' | 'image' | 'midi' | 'unknown';
+export type UnsupportedReason = 'powertab' | 'tabledit' | 'pdf' | 'image' | 'unknown';
 
 export type Detection =
   | { kind: 'alphatab' }
   | { kind: 'alphatex'; text: string }
+  | { kind: 'midi' }
   | { kind: 'text'; text: string; hasTab: boolean; hasChords: boolean }
   | { kind: 'unsupported'; reason: UnsupportedReason };
 
@@ -22,6 +23,8 @@ const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'tif', 'ti
 export const ACCEPTED_EXTENSIONS = [
   ...ALPHATAB_EXTENSIONS,
   ...ALPHATEX_EXTENSIONS,
+  'mid',
+  'midi',
   'txt',
   'tab',
   'cho',
@@ -76,7 +79,7 @@ export function detectFile(name: string, bytes: Uint8Array): Detection {
   if (ext === 'pdf' || startsWith(bytes, ascii('%PDF'))) return { kind: 'unsupported', reason: 'pdf' };
   if (IMAGE_EXTENSIONS.includes(ext)) return { kind: 'unsupported', reason: 'image' };
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47]) || startsWith(bytes, [0xff, 0xd8, 0xff])) return { kind: 'unsupported', reason: 'image' };
-  if (ext === 'mid' || ext === 'midi' || startsWith(bytes, ascii('MThd'))) return { kind: 'unsupported', reason: 'midi' };
+  if (ext === 'mid' || ext === 'midi' || startsWith(bytes, ascii('MThd'))) return { kind: 'midi' };
   if (ALPHATEX_EXTENSIONS.includes(ext)) return { kind: 'alphatex', text: decodeText(bytes) };
   if (ALPHATAB_EXTENSIONS.includes(ext)) return { kind: 'alphatab' };
   if (!isText(bytes)) return { kind: 'alphatab' };

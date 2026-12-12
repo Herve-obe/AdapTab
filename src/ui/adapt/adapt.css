@@ -105,6 +105,8 @@
   left: 0;
   pointer-events: none;
   overflow: visible;
+  /* Above the layers of alphaTab, so that the touch targets of the notes receive the taps. */
+  z-index: 3;
 }
 
 /* alphaTab cursor (its style sheet is not shipped: these are the documented classes). */
@@ -157,6 +159,64 @@
 
 .mk-unplayable {
   stroke: var(--chg-unplayable);
+}
+
+.mk-selected {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+
+.mk-locked {
+  stroke: var(--text);
+  stroke-width: 1.4;
+}
+
+.mk-locked-body {
+  fill: var(--text);
+}
+
+.mk-hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.placement-pick > .field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.placement-options {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.placement-options legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.placement-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.placement-option input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--accent);
 }
 
 .mk-text {
@@ -425,4 +485,50 @@ span.sheet-seg-chord {
     display: inline-block !important;
     min-height: 0;
   }
+}
+
+/* Recent files (4.2, priority 2). */
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.recent-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recent-open:hover {
+  border-color: var(--accent);
+}
+
+.recent-text {
+  display: grid;
+  min-width: 0;
+}
+
+.recent-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

@@ -2,7 +2,7 @@
 import * as alphaTab from '@coderline/alphatab';
 import { describe, expect, it } from 'vitest';
 import type { AdaptedNote } from '../../src/engine';
-import { extractTrack, loadAlphaTex } from '../../src/formats/alphatab-adapter';
+import { barTexts, extractTrack, loadAlphaTex } from '../../src/formats/alphatab-adapter';
 import { exportAsciiTab } from '../../src/formats/ascii-export';
 import { asciiInstrument, asciiTabToAlphaTex, looksLikeAsciiTab, parseAsciiTab } from '../../src/formats/ascii-tab';
 import type { AsciiTab } from '../../src/formats/ascii-tab';
@@ -158,6 +158,34 @@ describe('text export', () => {
     }
   });
 
+  it('keeps the text above a system as an annotation of its first bar (6.3, point 6)', () => {
+    const text = `Song title\nSome artist\n\n[Verse]\n${FOUR}\nHold "this" note\nsecond line\n${FOUR}`;
+    const tab = parseAsciiTab(text);
+    if (!tab) throw new Error('no tab');
+    expect(tab.bars).toHaveLength(4);
+    expect(tab.barTexts).toEqual([
+      { bar: 0, text: '[Verse]' },
+      { bar: 2, text: 'Hold "this" note / second line' },
+    ]);
+
+    // The annotation reaches the score, on the first beat of the bar.
+    const settings = new alphaTab.Settings();
+    const score = loadAlphaTex(alphaTab, asciiTabToAlphaTex(tab), settings);
+    expect(barTexts(score, 0)).toEqual({ 0: '[Verse]', 2: 'Hold this note / second line' });
+    // The notes are untouched by the annotation.
+    const plain = loadAlphaTex(alphaTab, asciiTabToAlphaTex({ ...tab, barTexts: [] }), settings);
+    const frets = (s: typeof score): string => extractTrack(s, 0, true).notes.map((n) => `${n.tick}:${n.string}:${n.fret}`).join(' ');
+    expect(frets(score)).toBe(frets(plain));
+
+    // And it comes back in the text export, above the system of its bar.
+    const extract = extractTrack(score, 0, true);
+    const notes: AdaptedNote[] = extract.notes.map((n) => ({ ...n, placement: { string: n.string, fret: n.fret, finger: null, barre: false }, change: null }));
+    const exported = exportAsciiTab(notes, extract.instrument, { barStarts: extract.context.barStarts, barTexts: barTexts(score, 0), labels: LABELS });
+    const lines = exported.split('\n');
+    expect(lines[lines.indexOf('[Verse]') + 1]).toMatch(/^G\|/);
+    expect(parseAsciiTab(exported)?.barTexts.map((entry) => entry.text)).toContain('[Verse]');
+  });
+
   it('writes a fingering line under every system', () => {
     const notes: AdaptedNote[] = [0, 1, 2].map((i) => ({
       id: `n${i}`,
@@ -171,7 +199,7 @@ describe('text export', () => {
       placement: { string: 2, fret: 1 + i, finger: i === 0 ? 1 : i === 1 ? 3 : 4, barre: false },
       change: i === 1 ? 'refingered' : null,
     }));
-    const text = exportAsciiTab(notes, asciiInstrument({ stringCount: 6, tuning: [64, 59, 55, 50, 45, 40], tuningKnown: true, kind: 'guitar', bars: [], annotations: [] }), {
+    const text = exportAsciiTab(notes, asciiInstrument({ stringCount: 6, tuning: [64, 59, 55, 50, 45, 40], tuningKnown: true, kind: 'guitar', bars: [], annotations: [], barTexts: [] }), {
       labels: LABELS,
     });
     const lines = text.split('\n');

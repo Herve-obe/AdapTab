@@ -6,6 +6,7 @@ import { ACCEPTED_EXTENSIONS } from '../../formats/detect';
 import { useI18n } from '../../i18n';
 import type { MessageKey } from '../../i18n';
 import { Icon } from '../components/Icon';
+import { RecentFiles } from './RecentFiles';
 import { useAdapt } from './store';
 
 const DEMOS: Array<{ id: string; key: MessageKey }> = [
@@ -93,6 +94,7 @@ export function ImportPanel() {
           </button>
         </div>
       </section>
+      <RecentFiles />
       <section className="card stack" aria-labelledby="demo-title">
         <h2 id="demo-title">{t('adapt.demo.title')}</h2>
         <div className="row demo-list">

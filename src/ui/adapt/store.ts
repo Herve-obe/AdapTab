@@ -4,7 +4,7 @@
 import type * as alphaTab from '@coderline/alphatab';
 import { create } from 'zustand';
 import { defaultPreset, instrumentKind, makeInstrument } from '../../engine/instruments';
-import type { AdaptLevel, AdaptationResult, ChangeKind, HandProfile, Instrument } from '../../engine/types';
+import type { AdaptLevel, AdaptationResult, ChangeKind, HandProfile, Instrument, Placement } from '../../engine/types';
 import {
   applyAdaptation,
   colourChanges,
@@ -20,9 +20,11 @@ import type { AlphaTabModule, AppliedAdaptation, ExtractedTrack, TrackInfo } fro
 import { asciiTabToAlphaTex, parseAsciiTab } from '../../formats/ascii-tab';
 import { parseChordSheet } from '../../formats/chord-sheet';
 import type { ChordSheet } from '../../formats/chord-sheet';
+import { midiToAlphaTex, parseMidi } from '../../formats/midi-import';
 import { decodeText, detectFile, detectText } from '../../formats/detect';
 import type { Detection, UnsupportedReason } from '../../formats/detect';
 import type { MessageKey } from '../../i18n';
+import { libraryId, loadEntry, useLibrary } from '../../state/library';
 import { useProfile } from '../../state/profile';
 import { useSession } from '../../state/session';
 import { engine } from '../../workers/client';
@@ -42,6 +44,24 @@ interface Source {
   rhythmUnknown: boolean;
   /** Text tablature without string names: standard tuning was assumed. */
   tuningAssumed: boolean;
+  /** MIDI file: the rhythm was brought back to sixteenth notes (6.1, priority 2). */
+  fromMidi?: boolean;
+  /** Original content kept for the list of recent files; absent for a demonstration. */
+  library?: Kept;
+}
+
+/** Original content of an imported file or of a pasted text. */
+interface Kept {
+  id: string;
+  bytes?: Uint8Array;
+  text?: string;
+}
+
+/** What a file opened from the list of recent files brings back. */
+interface Restore {
+  level: AdaptLevel;
+  trackIndex: number;
+  locks: Record<string, Placement>;
 }
 
 /** Objects that React does not need to watch. `revision` tells when they change. */
@@ -52,6 +72,8 @@ export interface AdaptDocs {
   adapted: alphaTab.model.Score | null;
   applied: AppliedAdaptation | null;
   extract: ExtractedTrack | null;
+  /** Track of the last finished adaptation: the one the views draw. */
+  trackIndex: number;
   /** alphaTab note identifiers of the original that the adaptation removed. */
   removedInOriginal: Set<number>;
   /** Paths `bar.voice.beat` of the beats that lost a note. */
@@ -87,9 +109,15 @@ export interface AdaptState {
   hasTablature: boolean;
   revision: number;
   focusBar: { index: number; nonce: number } | null;
+  /** Placements locked by the user, keyed by the engine note identifier (4.2, priority 2). */
+  locks: Record<string, Placement>;
+  /** Note whose other placements are shown; `fromScore` tells that it was picked in the score. */
+  selectedNote: { id: string; nonce: number; fromScore: boolean } | null;
   openFile: (file: File) => Promise<void>;
   openText: (text: string, name: string) => Promise<void>;
   openDemo: (id: string, title: string) => Promise<void>;
+  /** Opens a file of the list of recent files with its level and its locks. */
+  openRecent: (id: string) => Promise<void>;
   close: () => void;
   setTrack: (index: number) => void;
   setLevel: (level: AdaptLevel) => void;
@@ -100,6 +128,10 @@ export interface AdaptState {
   recompute: () => Promise<void>;
   refreshColours: () => void;
   goToBar: (index: number) => void;
+  selectNote: (id: string | null, fromScore?: boolean) => void;
+  lockNote: (id: string, placement: Placement) => void;
+  unlockNote: (id: string) => void;
+  clearLocks: () => void;
 }
 
 const UNSUPPORTED: Record<UnsupportedReason, MessageKey> = {
@@ -107,7 +139,6 @@ const UNSUPPORTED: Record<UnsupportedReason, MessageKey> = {
   tabledit: 'adapt.error.tabledit',
   pdf: 'adapt.error.pdf',
   image: 'adapt.error.image',
-  midi: 'adapt.error.midi',
   unknown: 'adapt.error.unknown',
 };
 
@@ -130,8 +161,16 @@ function changeColours(): Partial<Record<ChangeKind, string>> {
   return out;
 }
 
-function fallbackInstrument(): Instrument {
+/**
+ * Instrument given to a track without tablature: the default instrument of the
+ * profile when it is of the kind of the track, the standard guitar or bass otherwise.
+ */
+function fallbackInstrument(kind?: 'guitar' | 'bass'): Instrument {
   const id = useProfile.getState().defaultInstrument;
+  if (kind && instrumentKind(id) !== kind) {
+    const standard = kind === 'bass' ? 'bass4' : 'guitar6';
+    return makeInstrument(kind, defaultPreset(standard).tuning, 0);
+  }
   return makeInstrument(instrumentKind(id), defaultPreset(id).tuning, 0);
 }
 
@@ -147,7 +186,14 @@ function baseName(name: string): string {
 
 export const useAdapt = create<AdaptState>((set, get) => {
   /** Reads a detected source: builds the original Score and starts the adaptation. */
-  async function open(detection: Detection, name: string, bytes: Uint8Array | null, title?: string): Promise<void> {
+  async function open(
+    detection: Detection,
+    name: string,
+    bytes: Uint8Array | null,
+    title?: string,
+    library?: Kept,
+    restore?: Restore,
+  ): Promise<void> {
     const id = ++runId;
     docs = null;
     set({
@@ -162,6 +208,8 @@ export const useAdapt = create<AdaptState>((set, get) => {
       computing: false,
       progress: 0,
       showing: 'adapted',
+      locks: {},
+      selectedNote: null,
     });
     useSession.getState().setSongTuning(null);
     if (detection.kind === 'unsupported') {
@@ -172,9 +220,17 @@ export const useAdapt = create<AdaptState>((set, get) => {
     let sheet: ChordSheet | null = null;
     let source: Source | null = null;
     if (detection.kind === 'alphatab' && bytes) {
-      source = { name, title: title ?? baseName(name), kind: 'binary', bytes, rhythmUnknown: false, tuningAssumed: false };
+      source = { name, title: title ?? baseName(name), kind: 'binary', bytes, rhythmUnknown: false, tuningAssumed: false, library };
     } else if (detection.kind === 'alphatex') {
-      source = { name, title: title ?? baseName(name), kind: 'alphatex', tex: detection.text, rhythmUnknown: false, tuningAssumed: false };
+      source = { name, title: title ?? baseName(name), kind: 'alphatex', tex: detection.text, rhythmUnknown: false, tuningAssumed: false, library };
+    } else if (detection.kind === 'midi' && bytes) {
+      try {
+        const tex = midiToAlphaTex(parseMidi(bytes), title ?? baseName(name));
+        source = { name, title: title ?? baseName(name), kind: 'alphatex', tex, rhythmUnknown: false, tuningAssumed: false, fromMidi: true, library };
+      } catch {
+        set({ status: 'error', error: 'adapt.error.midi' });
+        return;
+      }
     } else if (detection.kind === 'text') {
       if (detection.hasChords) sheet = parseChordSheet(detection.text);
       if (detection.hasTab) {
@@ -187,6 +243,7 @@ export const useAdapt = create<AdaptState>((set, get) => {
             tex: asciiTabToAlphaTex(tab),
             rhythmUnknown: true,
             tuningAssumed: !tab.tuningKnown,
+            library,
           };
         }
       }
@@ -198,7 +255,8 @@ export const useAdapt = create<AdaptState>((set, get) => {
 
     if (!source) {
       // Chords only: no score, the sheet view does the work.
-      set({ status: 'ready', sheet, hasScore: false, mode: 'sheet', source: { name, title: sheet?.title || baseName(name), kind: 'ascii', rhythmUnknown: true, tuningAssumed: false } });
+      set({ status: 'ready', sheet, hasScore: false, mode: 'sheet', source: { name, title: sheet?.title || baseName(name), kind: 'ascii', rhythmUnknown: true, tuningAssumed: false, library } });
+      persist();
       return;
     }
 
@@ -208,12 +266,13 @@ export const useAdapt = create<AdaptState>((set, get) => {
       const settings = modelSettings(at);
       const original = freshScore(at, settings, source);
       const tracks = listTracks(original);
-      const trackIndex = defaultTrackIndex(original);
+      let trackIndex = defaultTrackIndex(original);
+      if (restore && tracks.some((track) => track.index === restore.trackIndex && track.adaptable)) trackIndex = restore.trackIndex;
       if (trackIndex < 0) {
         set({ status: 'error', error: 'adapt.error.noTrack', source });
         return;
       }
-      docs = { at, settings, original, adapted: null, applied: null, extract: null, removedInOriginal: new Set(), removedBeats: new Set() };
+      docs = { at, settings, original, adapted: null, applied: null, extract: null, trackIndex, removedInOriginal: new Set(), removedBeats: new Set() };
       set({
         status: 'ready',
         source,
@@ -223,6 +282,7 @@ export const useAdapt = create<AdaptState>((set, get) => {
         tracks,
         trackIndex,
         layout: source.rhythmUnknown ? 'tab' : get().layout,
+        ...(restore ? { level: restore.level, locks: restore.locks } : {}),
       });
       await get().recompute();
     } catch {
@@ -230,6 +290,23 @@ export const useAdapt = create<AdaptState>((set, get) => {
       // The file is kept in `source`: the user can try again.
       set({ status: 'error', error: source.kind === 'binary' ? 'adapt.error.read' : 'adapt.error.parse', source });
     }
+  }
+
+  /** Keeps the opened file, its level and its locks in the list of recent files. */
+  function persist(): void {
+    const { source, level, trackIndex, locks } = get();
+    if (!source?.library) return;
+    void useLibrary.getState().save({
+      id: source.library.id,
+      name: source.name,
+      title: source.title,
+      bytes: source.library.bytes,
+      text: source.library.text,
+      level,
+      trackIndex,
+      locks,
+      date: Date.now(),
+    });
   }
 
   return {
@@ -252,6 +329,8 @@ export const useAdapt = create<AdaptState>((set, get) => {
     hasTablature: true,
     revision: 0,
     focusBar: null,
+    locks: {},
+    selectedNote: null,
 
     async openFile(file) {
       let bytes: Uint8Array;
@@ -261,12 +340,30 @@ export const useAdapt = create<AdaptState>((set, get) => {
         set({ status: 'error', error: 'adapt.error.read' });
         return;
       }
-      await open(detectFile(file.name, bytes), file.name, bytes);
+      await open(detectFile(file.name, bytes), file.name, bytes, undefined, { id: libraryId(file.name, bytes), bytes });
     },
 
     async openText(text, name) {
       const detection = detectText(text);
-      await open(detection, name, detection.kind === 'alphatab' ? new TextEncoder().encode(text) : null);
+      await open(detection, name, detection.kind === 'alphatab' ? new TextEncoder().encode(text) : null, undefined, { id: libraryId(name, text), text });
+    },
+
+    async openRecent(id) {
+      set({ status: 'loading', error: null });
+      const entry = await loadEntry(id);
+      if (!entry || (!entry.bytes && entry.text === undefined)) {
+        set({ status: 'error', error: 'adapt.error.read' });
+        void useLibrary.getState().refresh();
+        return;
+      }
+      const restore: Restore = { level: entry.level, trackIndex: entry.trackIndex, locks: entry.locks ?? {} };
+      if (entry.bytes) {
+        await open(detectFile(entry.name, entry.bytes), entry.name, entry.bytes, undefined, { id: entry.id, bytes: entry.bytes }, restore);
+      } else {
+        const text = entry.text ?? '';
+        const detection = detectText(text);
+        await open(detection, entry.name, detection.kind === 'alphatab' ? new TextEncoder().encode(text) : null, undefined, { id: entry.id, text }, restore);
+      }
     },
 
     async openDemo(id, title) {
@@ -285,12 +382,13 @@ export const useAdapt = create<AdaptState>((set, get) => {
       runId += 1;
       docs = null;
       useSession.getState().setSongTuning(null);
-      set({ status: 'empty', error: null, source: null, sheet: null, hasScore: false, result: null, tracks: [], computing: false, instrument: null });
+      set({ status: 'empty', error: null, source: null, sheet: null, hasScore: false, result: null, tracks: [], computing: false, instrument: null, locks: {}, selectedNote: null });
     },
 
     setTrack(index) {
       if (index === get().trackIndex) return;
-      set({ trackIndex: index });
+      // Locks belong to the notes of one track.
+      set({ trackIndex: index, locks: {}, selectedNote: null });
       void get().recompute();
     },
 
@@ -327,6 +425,29 @@ export const useAdapt = create<AdaptState>((set, get) => {
       set({ focusBar: { index, nonce: Date.now() } });
     },
 
+    selectNote(id, fromScore = false) {
+      set({ selectedNote: id === null ? null : { id, nonce: Date.now(), fromScore } });
+    },
+
+    lockNote(id, placement) {
+      set({ locks: { ...get().locks, [id]: placement } });
+      void get().recompute();
+    },
+
+    unlockNote(id) {
+      if (!(id in get().locks)) return;
+      const locks = { ...get().locks };
+      delete locks[id];
+      set({ locks });
+      void get().recompute();
+    },
+
+    clearLocks() {
+      if (Object.keys(get().locks).length === 0) return;
+      set({ locks: {} });
+      void get().recompute();
+    },
+
     async recompute() {
       const current = docs;
       const source = get().source;
@@ -339,19 +460,19 @@ export const useAdapt = create<AdaptState>((set, get) => {
       try {
         const info = get().tracks.find((t) => t.index === trackIndex);
         const hasTablature = info?.hasTablature ?? true;
-        if (!hasTablature) ensureTablature(original, trackIndex, fallbackInstrument(), settings);
+        if (!hasTablature) ensureTablature(original, trackIndex, fallbackInstrument(info?.kind), settings);
         const extract = extractTrack(original, trackIndex, source.rhythmUnknown);
         // "Fingerings only" needs the placements of the file (6.1).
         const level: AdaptLevel = !hasTablature && get().level === 'fingeringOnly' ? 'playableFirst' : get().level;
         const result = await engine.adapt(
-          { notes: extract.notes, instrument: extract.instrument, profile, level, context: extract.context },
+          { notes: extract.notes, instrument: extract.instrument, profile, level, locks: get().locks, context: extract.context },
           (ratio) => {
             if (id === runId) set({ progress: ratio });
           },
         );
         if (id !== runId) return;
         const adapted = freshScore(at, settings, source);
-        if (!hasTablature) ensureTablature(adapted, trackIndex, fallbackInstrument(), settings);
+        if (!hasTablature) ensureTablature(adapted, trackIndex, fallbackInstrument(info?.kind), settings);
         const applied = applyAdaptation(adapted, trackIndex, result, settings);
         if (get().marking) colourChanges(at, adapted, trackIndex, applied.changes, changeColours());
 
@@ -361,7 +482,7 @@ export const useAdapt = create<AdaptState>((set, get) => {
         const removedBeats = new Set<string>();
         for (const engineId of removedIds) removedBeats.add(engineId.slice(0, engineId.lastIndexOf('.')));
 
-        docs = { ...current, adapted, applied, extract, removedInOriginal, removedBeats };
+        docs = { ...current, adapted, applied, extract, trackIndex, removedInOriginal, removedBeats };
         set({
           computing: false,
           progress: 1,
@@ -372,6 +493,7 @@ export const useAdapt = create<AdaptState>((set, get) => {
           revision: get().revision + 1,
         });
         useSession.getState().setSongTuning({ kind: extract.instrument.kind, tuning: extract.instrument.tuning, title: source.title });
+        persist();
       } catch {
         if (id !== runId) return;
         set({ computing: false, status: 'error', error: 'adapt.error.compute' });

@@ -58,6 +58,8 @@ export interface TrackInfo {
   stringCount: number;
   noteCount: number;
   kind: 'guitar' | 'bass';
+  /** True for a track with tablature, or played by a guitar or a bass sound. */
+  fretted: boolean;
 }
 
 export interface ExtractedTrack {
@@ -115,9 +117,12 @@ export function listTracks(score: Score): TrackInfo[] {
     const tuning = staff ? staffTuning(staff) : [];
     const hasTablature = tuning.length > 0 && !track.isPercussion;
     const noteCount = staff ? countNotes(staff) : 0;
+    // General MIDI: guitars are programs 24 to 31, basses 32 to 39.
+    const program = track.playbackInfo.program;
     let kind: 'guitar' | 'bass' = 'guitar';
     if (hasTablature) kind = guessKind(tuning);
-    else if (staff && noteCount > 0 && lowestPitch(staff) < 40) kind = 'bass';
+    else if (program >= 32 && program <= 39) kind = 'bass';
+    else if (!(program >= 24 && program <= 31) && staff && noteCount > 0 && lowestPitch(staff) < 40) kind = 'bass';
     return {
       index,
       name: track.name || `${index + 1}`,
@@ -126,6 +131,7 @@ export function listTracks(score: Score): TrackInfo[] {
       stringCount: tuning.length,
       noteCount,
       kind,
+      fretted: hasTablature || (program >= 24 && program <= 39),
     };
   });
 }
@@ -134,7 +140,7 @@ export function listTracks(score: Score): TrackInfo[] {
 export function defaultTrackIndex(score: Score): number {
   const tracks = listTracks(score);
   const withTab = tracks.find((t) => t.adaptable && t.hasTablature);
-  return (withTab ?? tracks.find((t) => t.adaptable))?.index ?? -1;
+  return (withTab ?? tracks.find((t) => t.adaptable && t.fretted) ?? tracks.find((t) => t.adaptable))?.index ?? -1;
 }
 
 /**
@@ -387,6 +393,18 @@ export function applyAdaptation(score: Score, trackIndex: number, result: Adapta
 
   consolidate(score, trackIndex, settings);
   return { changes, engineIds };
+}
+
+/** Text annotation of every bar of a track (text of its first beat), by bar index. */
+export function barTexts(score: Score, trackIndex: number): Record<number, string> {
+  const out: Record<number, string> = {};
+  const staff = firstStaff(score, trackIndex);
+  if (!staff) return out;
+  for (const bar of staff.bars) {
+    const text = bar.voices[0]?.beats[0]?.text;
+    if (text) out[bar.index] = text;
+  }
+  return out;
 }
 
 /** Engine identifier of every note of a track, keyed by the alphaTab note identifier. */

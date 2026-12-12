@@ -18,6 +18,7 @@ import { Switch } from '../components/Switch';
 import { ChordSheetView } from './ChordSheetView';
 import { ExportPanel } from './ExportPanel';
 import { ImportPanel } from './ImportPanel';
+import { PlacementPanel } from './PlacementPanel';
 import { PlayerBar } from './PlayerBar';
 import { Legend, ReportPanel } from './ReportPanel';
 import { ScoreView } from './ScoreView';
@@ -126,6 +127,7 @@ function Workspace() {
         <Switch label={t('adapt.marking.toggle')} checked={state.marking} onChange={state.setMarking} />
         {rhythmUnknown ? <Banner>{t('adapt.noRhythm')}</Banner> : null}
         {source?.tuningAssumed ? <Banner>{t('adapt.tuningAssumed')}</Banner> : null}
+        {source?.fromMidi ? <Banner>{t('adapt.midi.note')}</Banner> : null}
         {songTuning ? (
           <div className="row">
             <button
@@ -188,6 +190,7 @@ function Workspace() {
           {state.marking ? <Legend /> : null}
           <PlayerBar api={api} />
           <ReportPanel />
+          <PlacementPanel />
           <ExportPanel disabled={computing} />
         </>
       ) : null}

@@ -69,9 +69,10 @@ export function ScoreView({
   const apiRef = useRef<alphaTab.AlphaTabApi | null>(null);
   const revision = useAdapt((s) => s.revision);
   const layout = useAdapt((s) => s.layout);
-  const trackIndex = useAdapt((s) => s.trackIndex);
   const marking = useAdapt((s) => s.marking);
   const focusBar = useAdapt((s) => s.focusBar);
+  const locks = useAdapt((s) => s.locks);
+  const selectedId = useAdapt((s) => s.selectedNote?.id ?? null);
   const stateRef = useRef({ which, marking, layout });
   stateRef.current = { which, marking, layout };
 
@@ -90,7 +91,10 @@ export function ScoreView({
     const adapted = stateRef.current.which === 'adapted';
     const showMarks = stateRef.current.marking;
     const changes = adapted ? docs.applied?.changes : undefined;
+    const engineIds = adapted ? docs.applied?.engineIds : undefined;
+    const { locks: locked, selectedNote } = useAdapt.getState();
     const nodes: SVGElement[] = [];
+    const hits: SVGElement[] = [];
     for (const system of lookup.staffSystems) {
       for (const masterBar of system.bars) {
         masterBar.bars.forEach((bar, staffIndex) => {
@@ -112,6 +116,23 @@ export function ScoreView({
                 const y = b.y + b.h / 2;
                 nodes.push(el('path', { class: 'mk mk-removed', d: `M${b.x - 4} ${y}L${b.x + b.w + 4} ${y}` }));
               }
+              const engineId = engineIds?.get(note.id);
+              if (engineId !== undefined && fingersHere) {
+                const cx = b.x + b.w / 2;
+                const cy = b.y + b.h / 2;
+                if (selectedNote?.id === engineId) nodes.push(el('circle', { class: 'mk mk-selected', cx, cy, r: Math.max(b.w, b.h) / 2 + 7 }));
+                if (locked[engineId]) {
+                  // Small padlock under the note: a locked placement stays readable without colour.
+                  const lx = cx - 4;
+                  const ly = b.y + b.h + 5;
+                  nodes.push(
+                    el('rect', { class: 'mk mk-locked mk-locked-body', x: lx, y: ly, width: 8, height: 6, rx: 1 }),
+                    el('path', { class: 'mk mk-locked', d: `M${lx + 1.5} ${ly}v-2a2.5 2.5 0 0 1 5 0v2` }),
+                  );
+                }
+                // Touch target of the note (4.2, priority 2); the lists of the panel do the same with the keyboard.
+                hits.push(el('rect', { class: 'mk-hit', x: cx - 12, y: cy - 12, width: 24, height: 24, 'data-note': engineId }));
+              }
               const finger = note.leftHandFinger;
               if (fingersHere && finger >= 0 && finger <= 4) {
                 const fx = b.x + b.w + 6;
@@ -126,7 +147,7 @@ export function ScoreView({
         });
       }
     }
-    overlay.append(...nodes);
+    overlay.append(...nodes, ...hits);
   };
   const drawRef = useRef(draw);
   drawRef.current = draw;
@@ -160,12 +181,29 @@ export function ScoreView({
     api.settings.display.staveProfile = staveProfile(docs.at, layout);
     applyThemeColours(docs.at, api.settings);
     api.updateSettings();
-    api.renderScore(score, [trackIndex]);
-  }, [revision, layout, trackIndex, which]);
+    // The track of the last finished adaptation: a track just chosen is drawn
+    // when its adaptation is ready, not before (it may have no tablature yet).
+    api.renderScore(score, [docs.trackIndex]);
+  }, [revision, layout, which]);
 
   useEffect(() => {
     drawRef.current();
-  }, [marking]);
+  }, [marking, locks, selectedId]);
+
+  // A touch on a note of the adapted score opens its other placements.
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    if (!overlay || which !== 'adapted') return undefined;
+    const onClick = (event: MouseEvent): void => {
+      const target = event.target instanceof Element ? event.target.closest('[data-note]') : null;
+      const id = target?.getAttribute('data-note');
+      if (!id) return;
+      event.stopPropagation();
+      useAdapt.getState().selectNote(id, true);
+    };
+    overlay.addEventListener('click', onClick);
+    return () => overlay.removeEventListener('click', onClick);
+  }, [which]);
 
   // Scrolls to a bar picked in the report.
   useEffect(() => {

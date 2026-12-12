@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adapt, validateShape } from '../../src/engine';
+import { adapt, alternativePlacements, validateShape } from '../../src/engine';
 import type { AdaptedNote, Finger, HandProfile, Instrument, NoteEvent, Placement } from '../../src/engine/types';
 import {
   BASS,
@@ -406,6 +406,32 @@ describe('report (5.11)', () => {
     expect(result.report.playableBarsBefore).toBe(1);
     expect(result.report.playableBarsAfter).toBe(1);
     expect(result.report.flaggedBars).toEqual([]);
+  });
+});
+
+describe('other placements of a note (4.2, priority 2)', () => {
+  it('lists every string and fret that sounds the pitch, inside the neck', () => {
+    const [d4] = line(GUITAR, [[2, 3]]);
+    expect(alternativePlacements(d4, GUITAR)).toEqual([
+      { string: 2, fret: 3 },
+      { string: 3, fret: 7 },
+      { string: 4, fret: 12 },
+      { string: 5, fret: 17 },
+      { string: 6, fret: 22 },
+    ]);
+    // The lowest note of the instrument has one placement only.
+    const [e2] = line(GUITAR, [[6, 0]]);
+    expect(alternativePlacements(e2, GUITAR)).toEqual([{ string: 6, fret: 0 }]);
+  });
+
+  it('counts frets from the capo', () => {
+    const capo: Instrument = { ...GUITAR, capo: 2 };
+    const [a] = line(capo, [[1, 3]]);
+    for (const option of alternativePlacements(a, capo)) {
+      expect(capo.tuning[option.string - 1] + capo.capo + option.fret).toBe(a.pitch);
+      expect(option.fret).toBeGreaterThanOrEqual(0);
+      expect(option.fret + capo.capo).toBeLessThanOrEqual(capo.fretCount);
+    }
   });
 });
 

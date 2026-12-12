@@ -57,6 +57,7 @@ function changesByBar(result: AdaptationResult, starts: number[]): Array<{ bar: 
 
 export function Legend() {
   const { t } = useI18n();
+  const hasLocks = useAdapt((s) => Object.keys(s.locks).length > 0);
   return (
     <section className="legend" aria-labelledby="legend-title">
       <h3 id="legend-title">{t('adapt.legend.title')}</h3>
@@ -71,6 +72,7 @@ export function Legend() {
         ))}
       </ul>
       <p className="muted small">{t('adapt.legend.fingers')}</p>
+      {hasLocks ? <p className="muted small">{t('adapt.legend.locked')}</p> : null}
     </section>
   );
 }

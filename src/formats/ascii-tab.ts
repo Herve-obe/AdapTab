@@ -36,7 +36,16 @@ export interface AsciiTab {
   bars: AsciiNote[][][];
   /** Text lines found between the systems (section titles, lyrics). */
   annotations: string[];
+  /**
+   * Text written just above a system, with the index of the first bar of that
+   * system: it is kept as an annotation of the score (6.3, point 6).
+   */
+  barTexts: Array<{ bar: number; text: string }>;
 }
+
+/** Lines of text kept above one system, and length of the annotation. */
+const ANNOTATION_LINES = 2;
+const ANNOTATION_LENGTH = 80;
 
 const STANDARD: Record<number, number[]> = {
   4: [43, 38, 33, 28],
@@ -218,19 +227,40 @@ function parseSystem(lines: TabLine[], bars: AsciiNote[][][], carry: Array<{ lin
 export function parseAsciiTab(text: string): AsciiTab | null {
   const rawLines = text.replace(/\r\n?/g, '\n').split('\n');
   const systems: TabLine[][] = [];
+  const above = new Map<TabLine[], string[]>();
   const annotations: string[] = [];
   let block: TabLine[] = [];
+  // Last block of text lines met since the last system; a blank line ends a block.
+  let pending: string[] = [];
+  let gap = false;
+  let blockAbove: string[] = [];
   const flush = (): void => {
-    if (block.length >= 4 && block.length <= 8) systems.push(block);
+    if (block.length >= 4 && block.length <= 8) {
+      systems.push(block);
+      above.set(block, blockAbove);
+    }
     block = [];
   };
   for (const raw of rawLines) {
     const line = readTabLine(raw);
     if (line) {
+      if (block.length === 0) {
+        blockAbove = pending.slice(-ANNOTATION_LINES);
+        pending = [];
+        gap = false;
+      }
       block.push(line);
     } else {
       flush();
-      if (raw.trim().length > 0) annotations.push(raw.trim());
+      const text = raw.trim();
+      if (text.length > 0) {
+        annotations.push(text);
+        if (gap) pending = [];
+        gap = false;
+        pending.push(text);
+      } else {
+        gap = true;
+      }
     }
   }
   flush();
@@ -251,7 +281,13 @@ export function parseAsciiTab(text: string): AsciiTab | null {
 
   const bars: AsciiNote[][][] = [];
   const carry = Array.from({ length: stringCount }, () => ({ link: null as 'h' | 's' | null }));
-  for (const system of kept) parseSystem(system, bars, carry);
+  const barTexts: Array<{ bar: number; text: string }> = [];
+  for (const system of kept) {
+    const first = bars.length;
+    parseSystem(system, bars, carry);
+    const text = (above.get(system) ?? []).join(' / ').replace(/\s+/g, ' ').slice(0, ANNOTATION_LENGTH).trim();
+    if (text && bars.length > first) barTexts.push({ bar: first, text });
+  }
   if (bars.length === 0) return null;
 
   return {
@@ -261,6 +297,7 @@ export function parseAsciiTab(text: string): AsciiTab | null {
     kind: stringCount <= 5 ? 'bass' : 'guitar',
     bars,
     annotations,
+    barTexts,
   };
 }
 
@@ -325,17 +362,23 @@ export function asciiTabToAlphaTex(tab: AsciiTab, title = '', tempo = 90): strin
   lines.push(`\\tuning (${tab.tuning.map(texPitch).join(' ')})`);
   if (tab.kind === 'bass') lines.push('\\clef F4');
   let signature = 0;
-  const texBars = tab.bars.map((bar) => {
+  const texts = new Map(tab.barTexts.map((entry) => [entry.bar, entry.text.replace(/["\\]/g, ' ').replace(/\s+/g, ' ').trim()]));
+  const texBars = tab.bars.map((bar, barIndex) => {
     const parts: string[] = [];
     if (bar.length !== signature) {
       signature = bar.length;
       parts.push(`\\ts (${signature} 8)`);
     }
     parts.push(':8');
-    for (const column of bar) {
+    bar.forEach((column, columnIndex) => {
       const notes = column.map((n) => texNote(n, linkOut.get(n) ?? { hammer: false, slide: false }));
-      parts.push(notes.length === 1 ? notes[0] : `(${notes.join(' ')})`);
-    }
+      let beat = notes.length === 1 ? notes[0] : `(${notes.join(' ')})`;
+      // The text above the system goes on the first beat of its first bar (beat
+      // effects come after an explicit duration).
+      const text = columnIndex === 0 ? texts.get(barIndex) : undefined;
+      if (text) beat += `.8{txt "${text}"}`;
+      parts.push(beat);
+    });
     return parts.join(' ');
   });
   lines.push(texBars.join(' |\n'));

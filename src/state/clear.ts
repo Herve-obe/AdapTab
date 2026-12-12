@@ -1,10 +1,11 @@
 // Erases everything the application stored on the device (docs/SPEC.md 4.5).
 
+import { LIBRARY_DB, useLibrary } from './library';
 import { useProfile } from './profile';
 import { useSettings } from './settings';
 import { removeKey, STORAGE_KEYS } from './storage';
 
-export const LIBRARY_DB = 'adaptab-library';
+export { LIBRARY_DB };
 
 function deleteDatabase(name: string): Promise<void> {
   return new Promise((resolve) => {
@@ -24,5 +25,6 @@ export async function clearAllLocalData(): Promise<void> {
   removeKey(STORAGE_KEYS.favourites);
   useSettings.getState().reset();
   await deleteDatabase(LIBRARY_DB);
+  await useLibrary.getState().refresh();
   useProfile.getState().reset();
 }

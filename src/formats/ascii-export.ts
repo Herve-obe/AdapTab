@@ -22,6 +22,8 @@ export interface AsciiExportOptions {
   barStarts?: number[];
   /** Maximum width of a system, in characters. */
   width?: number;
+  /** Annotation of a bar, by bar index: it is written above the system that holds the bar. */
+  barTexts?: Record<number, string>;
   labels: AsciiExportLabels;
 }
 
@@ -112,8 +114,12 @@ export function exportAsciiTab(notes: AdaptedNote[], instrument: Instrument, opt
   let lines: string[] = names.map((n) => `${n}|`);
   let fingerLine = fingerPrefix;
   let hasContent = false;
+  let systemTexts: string[] = [];
+  let lastTextBar = -1;
   const flush = (): void => {
     if (!hasContent) return;
+    out.push(...systemTexts);
+    systemTexts = [];
     for (const line of lines) out.push(line.endsWith('|') ? line : `${line}|`);
     out.push(fingerLine.replace(/\s+$/, ''));
     out.push('');
@@ -138,12 +144,18 @@ export function exportAsciiTab(notes: AdaptedNote[], instrument: Instrument, opt
     const bar = barOf(column.tick);
     const cellWidth = column.width + 1;
     if (bar !== previousBar && hasContent) {
-      if (lines[0].length + cellWidth + 2 > maxWidth) flush();
+      // An annotated bar starts a system, so that its text sits right above it.
+      if (options.barTexts?.[bar] || lines[0].length + cellWidth + 2 > maxWidth) flush();
       else append(Array.from({ length: stringCount }, () => '|'), '');
     } else if (lines[0].length + cellWidth + 1 > maxWidth) {
       flush();
     }
     previousBar = bar;
+    if (bar !== lastTextBar) {
+      lastTextBar = bar;
+      const text = options.barTexts?.[bar];
+      if (text) systemTexts.push(text);
+    }
     const texts = column.cells.map((cell, i) => `${column.leads[i] ?? '-'}${(cell ?? '').padEnd(column.width, '-')}`);
     append(texts, ` ${column.finger}`);
   }
