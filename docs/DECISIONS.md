@@ -44,3 +44,15 @@ Une ligne par décision non couverte par `docs/SPEC.md` (règle 12.2).
 - Onglet Accords : sur une basse, le choix de la basse imposée, l'option renversements et le choix notes ou degrés sont masqués, car sans effet.
 - Onglet Accords : 24 favoris au plus, conservés sous la forme accordage, fondamentale, type, basse, renversements, cases.
 - Onglet Accords : la triade majeure est titrée « Fa majeur » ; les autres accords gardent le symbole (« Sim », « Mi♭maj7 ») ; les degrés sont écrits 1, ♭3, 5, ♭7, 9 ; un diagramme montre toujours au moins cinq cases.
+- Accordeur : un filtre passe-bas du second ordre est appliqué à la trame juste avant la détection (2 kHz pour la guitare, 1 kHz pour la basse) ; sans lui, le bruit blanc à 20 dB sous le signal donnait 2,68 cents d'erreur sur le mi grave, au-dessus du seuil de 2 cents. Les niveaux restent mesurés sur la trame brute.
+- Accordeur : l'étendue acceptée va d'une quarte sous la corde à vide la plus grave à deux octaves au-dessus de la plus aiguë, dans les limites de 27 à 1 400 Hz.
+- Accordeur : à une autre fréquence d'échantillonnage que 48 kHz, la fenêtre est la puissance de deux suivante qui garde au moins la même durée (4 096 et 8 192 à 44,1 kHz ; 8 192 et 16 384 à 96 kHz).
+- Accordeur : « signal trop faible » entre -65 et -50 dBFS efficaces, ou pour une note claire sous -50 dBFS ; en dessous, « aucun signal ». L'alerte de saturation reste affichée 1,5 s ; une annonce pour lecteur d'écran est faite quand une note ou un état dure 600 ms.
+- Accordeur : la flèche indique le sens de correction de la hauteur (vers le haut quand la note est trop basse), avec le texte « Tendez la corde » ou « Détendez la corde ».
+- Accordeur : `midiToFrequency` est redéfinie dans `tuner-core.ts` pour que le cœur de l'accordeur n'importe pas `pluck.ts`, qui dépend de Web Audio ; une erreur `NotSupportedError` à la demande du micro affiche le message « non pris en charge ».
+- Accordeur : l'instrument, l'accordage, le mode et la corde choisis sont gardés en mémoire pour la session seulement.
+- Profil de main : la main est dessinée paume vers soi (main gauche : pouce à gauche, puis doigts 1 à 4 ; main droite en miroir), la section 4.1 ne précisant pas l'orientation.
+- Réglages : un bouton « Revenir à 440 Hz » accompagne le réglage du diapason ; dans l'assistant, les noms de notes suivent la langue ; une entrée audio choisie puis débranchée reste listée comme absente.
+- À propos : pitchy est listé sous licence MIT, celle du paquet installé (version 4.1.0), et non 0BSD comme l'indique la section 13.2.
+- Budgets : le délai de première mesure stable de l'accordeur (9.4) est vérifié par un test sur une corde pincée de synthèse ; il ne comprend pas la latence du micro et du navigateur.
+- Parcours : le fichier de 110 Hz du parcours 6 est donné à Chromium comme faux micro ; WebKit n'a pas d'équivalent, le parcours 6 n'y est donc pas exécuté.
