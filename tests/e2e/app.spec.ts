@@ -2,7 +2,7 @@
 import { statSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { horizontalOverflow, openDemo, seedProfile, tabTo, TAB_TEXT } from './helpers';
+import { horizontalOverflow, openDemo, seedProfile, serveDist, tabTo, TAB_TEXT } from './helpers';
 
 const TABS = ['adapt', 'tuner', 'chords', 'settings'] as const;
 
@@ -105,24 +105,35 @@ test('6. the tuner fed by a 110 Hz file shows A within 3 cents', async ({ page, 
     .toBeLessThan(3);
 });
 
-test('7. after a first visit the application reloads without network', async ({ page, context }) => {
-  await seedProfile(page);
-  await page.goto('/');
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
-  // Lets the service worker finish caching the application files.
-  await page.waitForFunction(async () => (await caches.keys()).length > 0);
-  await page.waitForTimeout(1500);
-  await context.setOffline(true);
+test('7. after a first visit the application reloads without network', async ({ page, context, browserName }) => {
+  // The built application is served by a server of this test, which is then
+  // stopped: nothing can come from the network any more, in every engine.
+  const server = await serveDist();
+  try {
+    await seedProfile(page);
+    await page.goto(`${server.url}/`);
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    // Lets the service worker finish caching the application files.
+    await page.waitForFunction(async () => (await caches.keys()).length > 0);
+    await page.waitForTimeout(1500);
+  } finally {
+    await server.close();
+  }
+  // Chromium can also cut the network of the browser itself; the offline
+  // emulation of WebKit fails on a reload with an internal error.
+  if (browserName === 'chromium') await context.setOffline(true);
+
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.goto('/#chords');
+  await page.goto(`${server.url}/#chords`);
   await expect(page.getByTestId('chord-card').first()).toBeVisible();
-  await page.goto('/#adapt');
+  await page.goto(`${server.url}/#adapt`);
   await page.getByTestId('demo-melody').click();
   await expect(page.getByTestId('report')).toBeVisible();
-  await context.setOffline(false);
+  await page.locator('[data-testid=score-adapted] .mk-finger').first().waitFor();
+  if (browserName === 'chromium') await context.setOffline(false);
 });
 
 test('8. the whole journey works with the keyboard alone and axe finds no serious defect', async ({ page }) => {
