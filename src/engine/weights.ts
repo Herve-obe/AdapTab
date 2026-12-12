@@ -80,6 +80,13 @@ export const WEIGHTS = {
   voicingLimit: 8,
   voicingEasyBelow: 3,
   voicingHardAbove: 6,
+
+  // Change between two chords of the dictionary (8.4, priority 2): level of the
+  // transition cost of 5.6. See docs/engine-tuning.md.
+  /** Easy below the cost of one finger that jumps to another string and fret (`sameFingerJump`). */
+  chordChangeEasyBelow: 4,
+  /** Hard above the cost of two such jumps. */
+  chordChangeHardAbove: 8,
 } as const;
 
 export type Weights = typeof WEIGHTS;

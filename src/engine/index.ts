@@ -27,6 +27,8 @@ export type { ChordSpec, ChordType, NoteNaming } from './chords';
 export { identifyChord } from './identify';
 export { bassArpeggio, bassDoubleStops, bestFingering, chooseVoicingPath, findVoicings } from './voicings';
 export type { Voicing, VoicingResult } from './voicings';
+export { bestChordChange, voicingChange } from './chord-change';
+export type { ChordChange, ChordChangeResult, FingerMove, FingerMoveKind } from './chord-change';
 
 /** A hand with every finger, same size, no thumb: the reference player. */
 function fullHand(profile: HandProfile): HandProfile {

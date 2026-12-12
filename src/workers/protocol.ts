@@ -1,6 +1,7 @@
 // Typed messages between the interface and the engine worker (docs/SPEC.md
 // section 9.2): request identifier, progress, result, error.
 
+import type { ChordChangeResult } from '../engine/chord-change';
 import type { ChordSpec } from '../engine/chords';
 import type {
   AdaptContext,
@@ -46,7 +47,15 @@ export interface ChordPathRequest {
   profile: HandProfile;
 }
 
-export type EngineRequest = AdaptRequest | VoicingsRequest | BassRequest | ChordPathRequest;
+export interface ChordChangeRequest {
+  kind: 'chordChange';
+  first: ChordSpec;
+  second: ChordSpec;
+  instrument: Instrument;
+  profile: HandProfile;
+}
+
+export type EngineRequest = AdaptRequest | VoicingsRequest | BassRequest | ChordPathRequest | ChordChangeRequest;
 
 export interface BassResult {
   arpeggio: AdaptedNote[];
@@ -58,6 +67,7 @@ export interface EngineResults {
   voicings: VoicingResult;
   bass: BassResult;
   chordPath: Array<Voicing | null>;
+  chordChange: ChordChangeResult;
 }
 
 export type RequestMessage = { id: number; request: EngineRequest };

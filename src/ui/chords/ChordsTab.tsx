@@ -3,7 +3,7 @@
 // screen only chooses the chord and shows the answer.
 
 import { useCallback, useId, useMemo, useState } from 'react';
-import { CHORD_TYPES, type ChordSpec, type ChordType } from '../../engine/chords';
+import type { ChordSpec } from '../../engine/chords';
 import {
   INSTRUMENT_IDS,
   defaultPreset,
@@ -21,14 +21,16 @@ import { Segmented } from '../components/Segmented';
 import { SelectField } from '../components/SelectField';
 import { Switch } from '../components/Switch';
 import { BassView } from './BassView';
+import { ChordChangeView } from './ChordChangeView';
+import { ChordPicker } from './ChordPicker';
 import { FavouritesList } from './FavouritesList';
 import { displayChordName, rootOptionLabel } from './notation';
 import { GuitarResults } from './GuitarResults';
 import { favouriteKey, useChords, type LabelMode } from './store';
+import { useChordChange, type ChangeRequest } from './useChordChange';
 import { useChordResults, useLingering, type ChordRequest } from './useChordResults';
 import './chords.css';
 
-const FAMILIES: Array<ChordType['family']> = ['triads', 'suspended', 'sixths', 'sevenths', 'extended', 'altered'];
 const PITCH_CLASSES = Array.from({ length: 12 }, (_, pc) => pc);
 
 export default function ChordsTab() {
@@ -37,8 +39,6 @@ export default function ChordsTab() {
   const defaultInstrument = useProfile((s) => s.defaultInstrument);
   const a4 = useSettings((s) => s.a4);
   const state = useChords();
-  const rootId = useId();
-  const typeId = useId();
   const titleId = useId();
   const [audioFailed, setAudioFailed] = useState(false);
 
@@ -63,6 +63,19 @@ export default function ChordsTab() {
 
   const { outcome, busy, retry } = useChordResults(request);
   const slow = useLingering(busy, 180);
+
+  // Change to a second chord (8.4, priority 2): asked for on demand, guitar only.
+  const { changeOn, secondRoot, secondType } = state;
+  const changeRequest = useMemo<ChangeRequest | null>(() => {
+    if (!changeOn || request.instrument.kind !== 'guitar') return null;
+    return {
+      first: request.spec,
+      second: { root: secondRoot, type: secondType },
+      instrument: request.instrument,
+      profile: request.profile,
+    };
+  }, [changeOn, secondRoot, secondType, request]);
+  const change = useChordChange(changeRequest);
 
   const listen = useCallback(
     (pitches: number[], melody = false) => {
@@ -96,42 +109,14 @@ export default function ChordsTab() {
 
       <section className="card chords-controls" aria-label={t('chords.controls')}>
         <div className="chords-fields">
-          <div className="field">
-            <label htmlFor={rootId}>{t('chords.root')}</label>
-            <select
-              id={rootId}
-              className="select"
-              data-testid="chord-root"
-              value={String(root)}
-              onChange={(e) => state.set({ root: Number(e.target.value) })}
-            >
-              {PITCH_CLASSES.map((pc) => (
-                <option key={pc} value={String(pc)}>
-                  {rootOptionLabel(pc, naming)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor={typeId}>{t('chords.type')}</label>
-            <select
-              id={typeId}
-              className="select"
-              data-testid="chord-type"
-              value={type}
-              onChange={(e) => state.set({ type: e.target.value })}
-            >
-              {FAMILIES.map((family) => (
-                <optgroup key={family} label={t(`chords.family.${family}`)}>
-                  {CHORD_TYPES.filter((c) => c.family === family).map((c) => (
-                    <option key={c.symbol} value={c.symbol}>
-                      {c.symbol === '' ? major : c.symbol}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
+          <ChordPicker
+            root={root}
+            type={type}
+            onRoot={(value) => state.set({ root: value })}
+            onType={(value) => state.set({ type: value })}
+            rootTestId="chord-root"
+            typeTestId="chord-type"
+          />
           <SelectField
             label={t('chords.instrument')}
             value={instrumentId}
@@ -178,7 +163,36 @@ export default function ChordsTab() {
             />
           </div>
         ) : null}
+        {kind === 'guitar' ? (
+          <div className="chords-second">
+            <Switch
+              label={t('chords.change.switch')}
+              hint={t('chords.change.switch.hint')}
+              checked={changeOn}
+              onChange={(value) => state.set({ changeOn: value })}
+            />
+            {changeOn ? (
+              <fieldset className="chords-second-fields">
+                <legend>{t('chords.change.second')}</legend>
+                <div className="chords-fields">
+                  <ChordPicker
+                    root={secondRoot}
+                    type={secondType}
+                    onRoot={(value) => state.set({ secondRoot: value })}
+                    onType={(value) => state.set({ secondType: value })}
+                    rootTestId="chord-second-root"
+                    typeTestId="chord-second-type"
+                  />
+                </div>
+              </fieldset>
+            ) : null}
+          </div>
+        ) : null}
       </section>
+
+      {changeRequest ? (
+        <ChordChangeView request={changeRequest} results={change} labelMode={state.labels} onListen={listen} />
+      ) : null}
 
       <section className="chords-results" aria-labelledby={titleId}>
         <div className="chords-results-head">

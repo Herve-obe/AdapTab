@@ -73,8 +73,16 @@ export interface ChordsState {
   tuning: string | null;
   inversions: boolean;
   labels: LabelMode;
+  /** Change to a second chord (8.4, priority 2): shown on demand, guitar only. */
+  changeOn: boolean;
+  secondRoot: number;
+  secondType: string;
   favourites: Favourite[];
-  set: (patch: Partial<Pick<ChordsState, 'root' | 'type' | 'bass' | 'inversions' | 'labels'>>) => void;
+  set: (
+    patch: Partial<
+      Pick<ChordsState, 'root' | 'type' | 'bass' | 'inversions' | 'labels' | 'changeOn' | 'secondRoot' | 'secondType'>
+    >,
+  ) => void;
   setInstrument: (id: InstrumentId) => void;
   setTuning: (id: string) => void;
   toggleFavourite: (favourite: Favourite) => void;
@@ -90,6 +98,10 @@ export const useChords = create<ChordsState>((set, get) => ({
   tuning: null,
   inversions: false,
   labels: 'notes',
+  changeOn: false,
+  // G major: the usual neighbour of the C major the tab opens on.
+  secondRoot: 7,
+  secondType: '',
   favourites: loadFavourites(),
   set: (patch) => set(patch),
   setInstrument: (id) => set({ instrument: id, tuning: defaultPreset(id).id }),

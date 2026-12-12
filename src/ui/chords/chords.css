@@ -41,6 +41,37 @@
   color: var(--text-secondary);
 }
 
+/* Second chord of a change: a switch, then the same selectors as the first chord. */
+.chords-second {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3) var(--space-6);
+  align-items: start;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.chords-second .switch {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.chords-second-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.chords-second-fields legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 /* ---------- Favourites ---------- */
 
 .chords-favourites {
@@ -283,6 +314,196 @@
 @supports (container-type: inline-size) {
   .chord-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+}
+
+/* ---------- Change between two chords ---------- */
+
+.chords-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.chords-change .chords-results-head h2 {
+  font-size: 1.25rem;
+}
+
+.change-card {
+  container: change / inline-size;
+}
+
+.change-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* Phone: one position under the other. */
+.change-pair {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.change-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.change-step-title {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.change-step .chord-listen {
+  flex: none;
+  align-self: stretch;
+}
+
+.change-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.change-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.change-cost-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.change-cost-value {
+  font-family: var(--font-title);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.change-moves-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.change-moves-title {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.change-moves {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+}
+
+.change-moves > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.change-moves dt {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.change-moves dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Phone: diagram on the left, as in the position cards. */
+@container change (min-width: 20rem) and (max-width: 25.99rem) {
+  .change-step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'diagram title'
+      'diagram compact'
+      'diagram listen';
+    column-gap: var(--space-3);
+    align-items: center;
+  }
+
+  .change-step-title {
+    grid-area: title;
+    text-align: left;
+  }
+
+  .change-step .chord-card-diagram {
+    grid-area: diagram;
+  }
+
+  .change-step .chord-compact {
+    grid-area: compact;
+    font-size: 0.9375rem;
+    letter-spacing: 0;
+  }
+
+  .change-step .chord-listen {
+    grid-area: listen;
+    align-self: end;
+  }
+}
+
+/* Room for two diagrams: side by side. */
+@container change (min-width: 26rem) {
+  .change-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .change-step .chord-listen {
+    align-self: center;
+    min-width: 10rem;
+  }
+
+  .change-moves > div {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--space-4);
+    align-items: baseline;
+  }
+}
+
+/* Wide screen: the cost and the moves next to the two diagrams. */
+@container change (min-width: 46rem) {
+  .change-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .change-summary {
+    padding-top: 0;
+    padding-left: var(--space-6);
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+
+  .change-moves > div {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

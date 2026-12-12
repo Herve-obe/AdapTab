@@ -2,7 +2,7 @@
 // Engine worker: adaptation and chord dictionary off the main thread
 // (docs/SPEC.md sections 5 and 9.2).
 
-import { adapt, bassArpeggio, bassDoubleStops, chooseVoicingPath, findVoicings } from '../engine';
+import { adapt, bassArpeggio, bassDoubleStops, bestChordChange, chooseVoicingPath, findVoicings } from '../engine';
 import type { EngineRequest, EngineResults, RequestMessage, ResponseMessage } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -37,6 +37,8 @@ function run(id: number, request: EngineRequest): EngineResults[keyof EngineResu
       };
     case 'chordPath':
       return chooseVoicingPath(request.chords, request.instrument, request.profile);
+    case 'chordChange':
+      return bestChordChange(request.first, request.second, request.instrument, request.profile);
   }
 }
 

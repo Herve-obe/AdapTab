@@ -4,6 +4,7 @@
 import type {
   AdaptRequest,
   BassRequest,
+  ChordChangeRequest,
   ChordPathRequest,
   EngineRequest,
   EngineResults,
@@ -70,4 +71,5 @@ export const engine = {
   voicings: (request: Omit<VoicingsRequest, 'kind'>) => send<'voicings'>({ kind: 'voicings', ...request }),
   bass: (request: Omit<BassRequest, 'kind'>) => send<'bass'>({ kind: 'bass', ...request }),
   chordPath: (request: Omit<ChordPathRequest, 'kind'>) => send<'chordPath'>({ kind: 'chordPath', ...request }),
+  chordChange: (request: Omit<ChordChangeRequest, 'kind'>) => send<'chordChange'>({ kind: 'chordChange', ...request }),
 };
