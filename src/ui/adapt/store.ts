@@ -33,6 +33,10 @@ import { loadAlphaTab, modelSettings } from './alphatab';
 export type ScoreLayout = 'tab' | 'score' | 'both';
 export type Showing = 'adapted' | 'original' | 'both';
 
+/** Limits of the size chosen for the score (1 = the size of alphaTab). */
+export const ZOOM_MIN = 0.5;
+export const ZOOM_MAX = 2;
+
 interface Source {
   /** File name, or a generic name for pasted text. */
   name: string;
@@ -102,6 +106,14 @@ export interface AdaptState {
   layout: ScoreLayout;
   showing: Showing;
   marking: boolean;
+  /** Size of the score chosen by the user; null lets every view fit its width. */
+  zoom: number | null;
+  /** Size at which the shown score is drawn, once fitted. */
+  scale: number;
+  /** Whether the shown score is on one line that scrolls sideways, its bars being too wide for lines. */
+  ribbon: boolean;
+  /** Set while the score is laid out for the printer: always in lines. */
+  printing: boolean;
   computing: boolean;
   progress: number;
   result: AdaptationResult | null;
@@ -124,6 +136,9 @@ export interface AdaptState {
   setLayout: (layout: ScoreLayout) => void;
   setShowing: (showing: Showing) => void;
   setMarking: (on: boolean) => void;
+  setZoom: (zoom: number | null) => void;
+  setFitted: (scale: number, ribbon: boolean) => void;
+  setPrinting: (printing: boolean) => void;
   setMode: (mode: 'score' | 'sheet') => void;
   recompute: () => Promise<void>;
   refreshColours: () => void;
@@ -322,6 +337,10 @@ export const useAdapt = create<AdaptState>((set, get) => {
     layout: 'tab',
     showing: 'adapted',
     marking: true,
+    zoom: null,
+    scale: 1,
+    ribbon: false,
+    printing: false,
     computing: false,
     progress: 0,
     result: null,
@@ -409,6 +428,18 @@ export const useAdapt = create<AdaptState>((set, get) => {
     setMarking(marking) {
       set({ marking });
       get().refreshColours();
+    },
+
+    setZoom(zoom) {
+      set({ zoom: zoom === null ? null : Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(zoom * 10) / 10)) });
+    },
+
+    setFitted(scale, ribbon) {
+      if (Math.abs(scale - get().scale) > 0.004 || ribbon !== get().ribbon) set({ scale, ribbon });
+    },
+
+    setPrinting(printing) {
+      set({ printing });
     },
 
     setMode(mode) {

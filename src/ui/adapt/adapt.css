@@ -136,6 +136,7 @@
 
 .mk-refingered {
   stroke: var(--chg-refingered);
+  fill: var(--surface);
 }
 
 .mk-moved {
@@ -219,17 +220,19 @@
   accent-color: var(--accent);
 }
 
+/* The size of the marks follows the size of the score: it is set on each mark. */
 .mk-text {
-  font: 700 13px var(--font-body);
+  font-family: var(--font-body);
+  font-weight: 700;
 }
 
 .mk-finger {
-  font: 600 13px var(--font-body);
+  font-family: var(--font-body);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   fill: var(--accent-text);
   paint-order: stroke;
   stroke: var(--surface);
-  stroke-width: 3px;
 }
 
 .mk-finger-changed {
@@ -531,4 +534,79 @@ span.sheet-seg-chord {
 .recent-name {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* Display tools of the score: size and full screen. */
+.score-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.zoom-row {
+  gap: var(--space-1);
+  flex-wrap: nowrap;
+}
+
+.zoom-value {
+  min-width: 3.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.ribbon-note {
+  margin: 0;
+  padding: 0 var(--space-1);
+}
+
+/* Full screen view: the tablature takes the whole screen, the rest of the page is put aside. */
+@media screen {
+  html[data-reading] {
+    overflow: hidden;
+  }
+
+  html[data-reading] .app-header,
+  html[data-reading] .app-nav,
+  html[data-reading] .skip-link,
+  html[data-reading] .adapt > :not(.workspace),
+  html[data-reading] .workspace > :not(.scores) {
+    visibility: hidden;
+  }
+
+  .scores.reading {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+
+  .scores.reading .score-tools {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-2);
+  }
+
+  .scores.reading .score-card {
+    border: 0;
+    border-radius: 0;
+    padding: var(--space-2);
+  }
+
+  .scores.reading .score-card h2 {
+    font-size: 1rem;
+  }
+
+  .scores.reading .ribbon-note {
+    padding: 0 var(--space-3) var(--space-3);
+  }
 }
