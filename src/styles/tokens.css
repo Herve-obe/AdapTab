@@ -1,0 +1,109 @@
+/* Design tokens (docs/SPEC.md sections 10.3, 10.4, 10.5). */
+:root {
+  color-scheme: light;
+  --bg: #f3f5f1;
+  --surface: #ffffff;
+  --surface-raised: #e9ede7;
+  --border: rgba(16, 38, 31, 0.14);
+  --border-strong: rgba(16, 38, 31, 0.55);
+  --text: #10261f;
+  --text-secondary: #3f4f48;
+  --text-muted: #5c6b64;
+  --brand: #1e4a3d;
+  --on-brand: #efe8dc;
+  --action: #1e4a3d;
+  --on-action: #efe8dc;
+  --accent: #8f6e33;
+  --accent-text: #7a5c26;
+  --accent-soft: #efe8dc;
+  --success: #1f7a4d;
+  --warning: #a65300;
+  --danger: #c0392b;
+
+  /* Change marking in the score (10.4). */
+  --chg-refingered: #2f6fb0;
+  --chg-moved: #7a4fb5;
+  --chg-octave: #0f7c7c;
+  --chg-removed: #a65300;
+  --chg-legato: #5c6b64;
+  --chg-unplayable: #c0392b;
+
+  --font-title: 'Poppins', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --target: 44px;
+  --target-primary: 48px;
+  --transition: 160ms ease;
+  --nav-height: 64px;
+  --nav-width: 208px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1a16;
+    --surface: #16241f;
+    --surface-raised: #1e302a;
+    --border: rgba(239, 232, 220, 0.14);
+    --border-strong: rgba(239, 232, 220, 0.6);
+    --text: #efe8dc;
+    --text-secondary: #b5c0b9;
+    --text-muted: #8e9b94;
+    --brand: #1e4a3d;
+    --on-brand: #efe8dc;
+    --action: #efe8dc;
+    --on-action: #10261f;
+    --accent: #c9a45c;
+    --accent-text: #c9a45c;
+    --accent-soft: #1e302a;
+    --success: #5cc08b;
+    --warning: #f0a04b;
+    --danger: #f1746a;
+    --chg-refingered: #7fb2e8;
+    --chg-moved: #b79ae8;
+    --chg-octave: #5cc7c7;
+    --chg-removed: #f0a04b;
+    --chg-legato: #8e9b94;
+    --chg-unplayable: #f1746a;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1a16;
+  --surface: #16241f;
+  --surface-raised: #1e302a;
+  --border: rgba(239, 232, 220, 0.14);
+  --border-strong: rgba(239, 232, 220, 0.6);
+  --text: #efe8dc;
+  --text-secondary: #b5c0b9;
+  --text-muted: #8e9b94;
+  --brand: #1e4a3d;
+  --on-brand: #efe8dc;
+  --action: #efe8dc;
+  --on-action: #10261f;
+  --accent: #c9a45c;
+  --accent-text: #c9a45c;
+  --accent-soft: #1e302a;
+  --success: #5cc08b;
+  --warning: #f0a04b;
+  --danger: #f1746a;
+  --chg-refingered: #7fb2e8;
+  --chg-moved: #b79ae8;
+  --chg-octave: #5cc7c7;
+  --chg-removed: #f0a04b;
+  --chg-legato: #8e9b94;
+  --chg-unplayable: #f1746a;
+}

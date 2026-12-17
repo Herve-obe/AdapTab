@@ -1,0 +1,55 @@
+{
+  "name": "adaptab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AdapTab adapts guitar and bass tablature for a fretting hand missing one or more fingers.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:engine": "vitest run tests/engine",
+    "test:formats": "vitest run tests/formats",
+    "test:audio": "vitest run tests/audio",
+    "test:coverage": "vitest run tests/engine --coverage",
+    "test:e2e": "playwright test --trace off",
+    "icons": "node scripts/generate-icons.mjs",
+    "budget": "node scripts/check-budget.mjs"
+  },
+  "dependencies": {
+    "@coderline/alphatab": "^1.9.0",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/poppins": "^5.3.1",
+    "pitchy": "^4.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@coderline/alphatab-vite": "^1.9.0",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "playwright-core": "1.63.0"
+  }
+}

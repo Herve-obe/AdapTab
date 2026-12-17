@@ -1,0 +1,259 @@
+/* Settings tab, its Advice and About pages, and the hand profile controls
+   shared with the first launch assistant (docs/SPEC.md sections 4.1 and 4.5). */
+
+/* ---------- Hand profile controls ---------- */
+
+.profile-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.profile-editor > .stack,
+.onboarding-step {
+  gap: var(--space-5);
+}
+
+/* Long choices are stacked on a narrow screen instead of wrapping unevenly. */
+@media (max-width: 479px) {
+  .options-stack .segmented-options {
+    flex-direction: column;
+  }
+}
+
+/* ---------- Settings home ---------- */
+
+.settings-grid,
+.settings-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.settings .card {
+  gap: var(--space-5);
+}
+
+@media (min-width: 1024px) {
+  .settings-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.settings h1:focus,
+.settings-doc h1:focus {
+  outline: none;
+}
+
+.settings h1:focus-visible,
+.settings-doc h1:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Concert pitch: two buttons around the value. */
+.pitch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pitch-value {
+  min-width: 6.5ch;
+  text-align: center;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
+.pitch-reset {
+  font-size: 0.9375rem;
+}
+
+/* Links to the Advice and About pages. */
+.settings-links,
+.about-list,
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.settings-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color var(--transition);
+}
+
+.settings-link:hover {
+  background: var(--surface-raised);
+}
+
+.settings-link .grow {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-link .grow span {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+/* Erasing local data. */
+.erase-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* Brought into view above the navigation bar of the phone layout. */
+  scroll-margin-bottom: calc(var(--nav-height) + var(--space-6));
+}
+
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* ---------- Advice and About pages ---------- */
+
+.settings-doc {
+  max-width: 760px;
+}
+
+.settings-back {
+  margin-left: calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+  color: var(--text);
+}
+
+.settings-doc .page-intro {
+  font-size: 1rem;
+}
+
+.advice-warning .banner {
+  border-width: 2px;
+  padding: var(--space-4);
+  font-size: 1rem;
+}
+
+.advice-warning .icon {
+  color: var(--warning);
+}
+
+.advice-warning h2 {
+  margin-bottom: var(--space-1);
+}
+
+.advice-warning p {
+  font-weight: 600;
+}
+
+.advice-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.advice-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+}
+
+.advice-item:last-child {
+  padding-bottom: 0;
+}
+
+.advice-item h3 {
+  font-weight: 700;
+}
+
+.advice-item p {
+  color: var(--text-secondary);
+  max-width: 65ch;
+}
+
+.plain-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.plain-list li {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.plain-list li:last-child {
+  padding-bottom: 0;
+}
+
+.about-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.about-component,
+.about-source {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.about-component {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.about-component .grow {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 220px;
+}
+
+.about-licence {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.about-source {
+  display: flex;
+  flex-direction: column;
+}
+
+.about-source-link {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-2);
+}
+
+.about-source-link a {
+  display: block;
+  padding: var(--space-2) 0;
+  min-height: var(--target);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.about-list li:last-child {
+  padding-bottom: 0;
+}

@@ -1,0 +1,586 @@
+/* Chords tab (docs/SPEC.md sections 8.4, 8.5 and 10.5). The diagrams are the one
+   rich element of the screen: everything around them stays quiet. */
+
+/* ---------- Selectors ---------- */
+
+.chords-controls {
+  gap: var(--space-4);
+}
+
+.chords-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+/* Phone: root and type side by side, the other selectors on their own line so
+   that long instrument and tuning names are not cut. */
+@media (min-width: 22em) and (max-width: 40em) {
+  .chords-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-3);
+  }
+
+  .chords-fields > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}
+
+.chords-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3) var(--space-6);
+  align-items: start;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.chords-options .switch {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Second chord of a change: a switch, then the same selectors as the first chord. */
+.chords-second {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3) var(--space-6);
+  align-items: start;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.chords-second .switch {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.chords-second-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.chords-second-fields legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* ---------- Favourites ---------- */
+
+.chords-favourites {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.favourites-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.favourite {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.favourite .btn {
+  border-color: transparent;
+  background: transparent;
+}
+
+.favourite .btn:hover {
+  background: var(--surface-raised);
+}
+
+.favourite-show {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.favourite-compact {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.favourite-tuning {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* ---------- Results ---------- */
+
+.chords-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.chords-results-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.chords-results-head h2 {
+  font-size: 1.25rem;
+}
+
+.chords-status {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.chords-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  transition: opacity var(--transition);
+}
+
+/* An earlier answer stays in place while the next one is computed; it only
+   fades when the computation takes long enough to be noticed. */
+.chords-answer.is-stale {
+  opacity: 0.45;
+  transition-delay: 180ms;
+}
+
+.chord-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  container: chords / inline-size;
+}
+
+.chord-cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.chord-card {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-2);
+}
+
+.chord-card-standard {
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.chord-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--target);
+}
+
+.chord-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.chord-star {
+  flex: none;
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.chord-star[aria-pressed='true'] .icon {
+  fill: currentColor;
+}
+
+.chord-card-diagram {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.chord-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  text-align: center;
+}
+
+.chord-compact {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.chord-compact-dimmed {
+  color: var(--text-muted);
+}
+
+.chord-note {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.chord-standard-caption {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.chord-card-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.chord-listen {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border-color: var(--border);
+}
+
+/* Phone: one card per line, diagram on the left. */
+@container chords (min-width: 21rem) and (max-width: 28.74rem) {
+  .chord-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'diagram head'
+      'diagram body'
+      'diagram actions';
+    column-gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .chord-card-head {
+    grid-area: head;
+  }
+
+  .chord-card-diagram {
+    grid-area: diagram;
+    align-self: center;
+  }
+
+  .chord-card-body {
+    grid-area: body;
+    justify-content: center;
+    text-align: left;
+  }
+
+  .chord-compact {
+    font-size: 0.9375rem;
+    letter-spacing: 0;
+  }
+
+  .chord-card-actions {
+    grid-area: actions;
+  }
+}
+
+/* Two columns and more: the standard shape stays next to its closest position. */
+@container chords (min-width: 28.75rem) {
+  .chord-cell-pair {
+    grid-column: span 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@supports (container-type: inline-size) {
+  .chord-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+}
+
+/* ---------- Change between two chords ---------- */
+
+.chords-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.chords-change .chords-results-head h2 {
+  font-size: 1.25rem;
+}
+
+.change-card {
+  container: change / inline-size;
+}
+
+.change-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* Phone: one position under the other. */
+.change-pair {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.change-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.change-step-title {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.change-step .chord-listen {
+  flex: none;
+  align-self: stretch;
+}
+
+.change-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.change-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.change-cost-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.change-cost-value {
+  font-family: var(--font-title);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.change-moves-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.change-moves-title {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.change-moves {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+}
+
+.change-moves > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.change-moves dt {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.change-moves dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Phone: diagram on the left, as in the position cards. */
+@container change (min-width: 20rem) and (max-width: 25.99rem) {
+  .change-step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'diagram title'
+      'diagram compact'
+      'diagram listen';
+    column-gap: var(--space-3);
+    align-items: center;
+  }
+
+  .change-step-title {
+    grid-area: title;
+    text-align: left;
+  }
+
+  .change-step .chord-card-diagram {
+    grid-area: diagram;
+  }
+
+  .change-step .chord-compact {
+    grid-area: compact;
+    font-size: 0.9375rem;
+    letter-spacing: 0;
+  }
+
+  .change-step .chord-listen {
+    grid-area: listen;
+    align-self: end;
+  }
+}
+
+/* Room for two diagrams: side by side. */
+@container change (min-width: 26rem) {
+  .change-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .change-step .chord-listen {
+    align-self: center;
+    min-width: 10rem;
+  }
+
+  .change-moves > div {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--space-4);
+    align-items: baseline;
+  }
+}
+
+/* Wide screen: the cost and the moves next to the two diagrams. */
+@container change (min-width: 46rem) {
+  .change-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .change-summary {
+    padding-top: 0;
+    padding-left: var(--space-6);
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+
+  .change-moves > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Bass ---------- */
+
+.bass-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.bass-card {
+  gap: var(--space-3);
+}
+
+.bass-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.bass-card-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+
+.bass-diagram {
+  max-width: 100%;
+}
+
+.bass-steps {
+  margin: 0;
+  padding-left: 1.5em;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: min(100%, 14rem);
+  flex: 1;
+}
+
+.bass-steps-plain {
+  list-style: none;
+  padding-left: 0;
+  flex: none;
+}
+
+.bass-stops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bass-stops-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+}
+
+.bass-stop-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.bass-card .chord-card-actions {
+  width: auto;
+}
+
+.bass-card .chord-listen {
+  flex: none;
+}
