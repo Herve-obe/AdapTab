@@ -27,11 +27,21 @@ import type { MessageKey } from '../../i18n';
 import { libraryId, loadEntry, useLibrary } from '../../state/library';
 import { useProfile } from '../../state/profile';
 import { useSession } from '../../state/session';
+import { useSettings } from '../../state/settings';
+import type { ScoreViewSetting } from '../../state/settings';
 import { engine } from '../../workers/client';
 import { loadAlphaTab, modelSettings } from './alphatab';
 
 export type ScoreLayout = 'tab' | 'score' | 'both';
 export type Showing = 'adapted' | 'original' | 'both';
+
+/** Which version each choice of the view shows, and whether the changes are marked on it. */
+const VIEWS: Record<ScoreViewSetting, { showing: Showing; marking: boolean }> = {
+  original: { showing: 'original', marking: false },
+  changes: { showing: 'adapted', marking: true },
+  adapted: { showing: 'adapted', marking: false },
+  both: { showing: 'both', marking: true },
+};
 
 /** Limits of the size chosen for the score (1 = the size of alphaTab). */
 export const ZOOM_MIN = 0.5;
@@ -104,7 +114,11 @@ export interface AdaptState {
   trackIndex: number;
   level: AdaptLevel;
   layout: ScoreLayout;
+  /** What is drawn: the original, the adapted tablature with its changes marked, the adapted one alone, or both. */
+  view: ScoreViewSetting;
+  /** Version shown, from `view`. */
   showing: Showing;
+  /** Whether the changes are marked, from `view`. */
   marking: boolean;
   /** Size of the score chosen by the user; null lets every view fit its width. */
   zoom: number | null;
@@ -134,8 +148,7 @@ export interface AdaptState {
   setTrack: (index: number) => void;
   setLevel: (level: AdaptLevel) => void;
   setLayout: (layout: ScoreLayout) => void;
-  setShowing: (showing: Showing) => void;
-  setMarking: (on: boolean) => void;
+  setView: (view: ScoreViewSetting) => void;
   setZoom: (zoom: number | null) => void;
   setFitted: (scale: number, ribbon: boolean) => void;
   setPrinting: (printing: boolean) => void;
@@ -222,7 +235,6 @@ export const useAdapt = create<AdaptState>((set, get) => {
       trackIndex: 0,
       computing: false,
       progress: 0,
-      showing: 'adapted',
       locks: {},
       selectedNote: null,
     });
@@ -335,8 +347,8 @@ export const useAdapt = create<AdaptState>((set, get) => {
     trackIndex: 0,
     level: 'playableFirst',
     layout: 'tab',
-    showing: 'adapted',
-    marking: true,
+    view: useSettings.getState().scoreView,
+    ...VIEWS[useSettings.getState().scoreView],
     zoom: null,
     scale: 1,
     ribbon: false,
@@ -421,12 +433,10 @@ export const useAdapt = create<AdaptState>((set, get) => {
       set({ layout });
     },
 
-    setShowing(showing) {
-      set({ showing });
-    },
-
-    setMarking(marking) {
-      set({ marking });
+    setView(view) {
+      set({ view, ...VIEWS[view] });
+      // The choice is kept for the next pieces and the next visits.
+      useSettings.getState().update({ scoreView: view });
       get().refreshColours();
     },
 

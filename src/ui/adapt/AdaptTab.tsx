@@ -10,11 +10,11 @@ import type { MessageKey } from '../../i18n';
 import { useProfile } from '../../state/profile';
 import { useSession } from '../../state/session';
 import { useSettings } from '../../state/settings';
+import type { ScoreViewSetting } from '../../state/settings';
 import { Banner } from '../components/Banner';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { SelectField } from '../components/SelectField';
-import { Switch } from '../components/Switch';
 import { ChordSheetView } from './ChordSheetView';
 import { ExportPanel } from './ExportPanel';
 import { ImportPanel } from './ImportPanel';
@@ -28,6 +28,7 @@ import type { ScoreLayout, Showing } from './store';
 import { usePlayback } from './usePlayback';
 import './adapt.css';
 
+const VIEW_CHOICES: ScoreViewSetting[] = ['original', 'changes', 'adapted', 'both'];
 const LEVELS: AdaptLevel[] = ['fingeringOnly', 'sameNotes', 'playableFirst'];
 const LEVEL_LABEL: Record<AdaptLevel, MessageKey> = {
   fingeringOnly: 'adapt.level.fingeringOnly',
@@ -65,7 +66,9 @@ function Workspace() {
   const songTuning = useSession((s) => s.songTuning);
   const { source, tracks, result, computing } = state;
   const docs = getDocs();
-  const showing: Showing = state.showing === 'both' && !wide ? 'adapted' : state.showing;
+  // The two versions together need a wide screen: on a narrow one that choice shows the adapted one with its changes.
+  const view: ScoreViewSetting = state.view === 'both' && !wide ? 'changes' : state.view;
+  const showing: Showing = view === 'both' ? 'both' : view === 'original' ? 'original' : 'adapted';
   const title = source?.title ?? '';
   const rhythmUnknown = source?.rhythmUnknown ?? false;
   const adaptable = tracks.filter((track) => track.adaptable);
@@ -156,17 +159,17 @@ function Workspace() {
             }))}
             onChange={state.setLayout}
           />
-          <Segmented
-            legend={t('adapt.showing.label')}
-            value={showing}
-            options={(wide ? ['adapted', 'original', 'both'] : ['adapted', 'original']).map((value) => ({
-              value: value as Showing,
-              label: t(`adapt.showing.${value}` as MessageKey),
-            }))}
-            onChange={state.setShowing}
-          />
         </div>
-        <Switch label={t('adapt.marking.toggle')} checked={state.marking} onChange={state.setMarking} />
+        <Segmented
+          legend={t('adapt.show.label')}
+          value={view}
+          options={(wide ? VIEW_CHOICES : VIEW_CHOICES.filter((choice) => choice !== 'both')).map((choice) => ({
+            value: choice,
+            label: t(`adapt.show.${choice}` as MessageKey),
+          }))}
+          onChange={state.setView}
+          hint={t(`adapt.show.hint.${view}` as MessageKey)}
+        />
         {rhythmUnknown ? <Banner>{t('adapt.noRhythm')}</Banner> : null}
         {source?.tuningAssumed ? <Banner>{t('adapt.tuningAssumed')}</Banner> : null}
         {source?.fromMidi ? <Banner>{t('adapt.midi.note')}</Banner> : null}
@@ -244,7 +247,7 @@ function Workspace() {
               </p>
             ) : null}
           </div>
-          {state.marking ? <Legend /> : null}
+          {showing !== 'original' ? <Legend marks={state.marking} /> : null}
           <PlayerBar api={api} playback={playback} />
           <ReportPanel />
           <PlacementPanel />

@@ -55,11 +55,20 @@ function changesByBar(result: AdaptationResult, starts: number[]): Array<{ bar: 
   return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([bar, counts]) => ({ bar, counts }));
 }
 
-export function Legend() {
+export function Legend({ marks }: { marks: boolean }) {
   const { t } = useI18n();
   const hasLocks = useAdapt((s) => Object.keys(s.locks).length > 0);
+  // Without the change marks, only the finger numbers are left to explain.
+  if (!marks) {
+    return (
+      <section className="legend" aria-label={t('adapt.legend.title')} data-testid="legend">
+        <p className="muted small">{t('adapt.legend.fingers')}</p>
+        {hasLocks ? <p className="muted small">{t('adapt.legend.locked')}</p> : null}
+      </section>
+    );
+  }
   return (
-    <section className="legend" aria-labelledby="legend-title">
+    <section className="legend" aria-labelledby="legend-title" data-testid="legend">
       <h3 id="legend-title">{t('adapt.legend.title')}</h3>
       <ul className="legend-list">
         {KINDS.map((kind) => (

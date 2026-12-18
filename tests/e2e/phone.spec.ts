@@ -157,3 +157,53 @@ test('printing from a phone lays the tablature out in lines for a sheet', async 
   await expect(score).toHaveAttribute('data-printing', 'false');
   await expect(score).toHaveAttribute('data-ribbon', 'true');
 });
+
+test('the tablature shown is chosen: original, adapted with its changes, adapted only', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await seedProfile(page);
+  await openDemo(page, 'barre-chords');
+  const adapted = page.getByTestId('score-adapted');
+  const original = page.getByTestId('score-original');
+  const shapes = '.mk-refingered, .mk-moved, .mk-octave, .mk-removed, .mk-legatoRemoved, .mk-unplayable';
+  const choice = (name: string): Locator => page.getByRole('radio', { name, exact: true });
+
+  // By default the adapted tablature is shown with every change marked, and its legend.
+  await expect(choice('Adaptée + changements')).toBeChecked();
+  await expect(adapted).toHaveAttribute('data-phase', 'done');
+  expect(await adapted.locator(shapes).count()).toBeGreaterThan(0);
+  await expect(page.getByTestId('legend').locator('li')).toHaveCount(6);
+  // On a phone the two versions together are not offered.
+  await expect(choice('Les deux versions')).toHaveCount(0);
+
+  // Adapted only: the frets and their fingers, no change mark, no coloured note.
+  await choice('Adaptée seule').check({ force: true });
+  await expect(adapted.locator(shapes)).toHaveCount(0);
+  expect(await adapted.locator('.mk-finger').count()).toBeGreaterThan(0);
+  await expect(adapted.locator('.mk-finger-changed')).toHaveCount(0);
+  await expect(original).toHaveCount(0);
+  await expect(page.getByTestId('legend').locator('li')).toHaveCount(0);
+  await expect(page.getByTestId('legend')).toContainText('doigts de la main de manche');
+
+  // Original: the tablature of the file alone, without any mark of the adaptation.
+  await choice('Originale').check({ force: true });
+  await expect(original).toHaveAttribute('data-phase', 'done');
+  await expect(adapted).toHaveCount(0);
+  await expect(original.locator(shapes)).toHaveCount(0);
+  await expect(page.getByTestId('legend')).toHaveCount(0);
+
+  // The choice is kept for the next piece and the next visit.
+  await choice('Adaptée seule').check({ force: true });
+  await page.reload();
+  await openDemo(page, 'melody');
+  await expect(choice('Adaptée seule')).toBeChecked();
+  await expect(page.getByTestId('score-adapted').locator(shapes)).toHaveCount(0);
+});
+
+test('on a wide screen the two versions can be shown together', async ({ page }) => {
+  await seedProfile(page);
+  await openDemo(page, 'barre-chords');
+  await page.getByRole('radio', { name: 'Les deux versions', exact: true }).check({ force: true });
+  await expect(page.getByTestId('score-original')).toBeVisible();
+  await expect(page.getByTestId('score-adapted')).toBeVisible();
+  expect(await page.getByTestId('score-adapted').locator('.mk-refingered, .mk-moved').count()).toBeGreaterThan(0);
+});

@@ -9,6 +9,8 @@ import { readJson, removeKey, STORAGE_KEYS, writeJson } from './storage';
 export type LanguageSetting = 'auto' | 'fr' | 'en';
 export type ThemeSetting = 'system' | 'light' | 'dark';
 export type NoteNamesSetting = 'auto' | 'latin' | 'letters';
+/** What the Adapt tab draws: the original, the adapted tablature with its changes marked, the adapted one alone, or both versions. */
+export type ScoreViewSetting = 'original' | 'changes' | 'adapted' | 'both';
 /** Custom tuning of the tuner for each instrument: MIDI notes, string 1 (highest) first. */
 export type CustomTunings = Partial<Record<InstrumentId, number[]>>;
 
@@ -23,6 +25,7 @@ export interface Settings {
   audioInputChannel: number | null;
   noteNames: NoteNamesSetting;
   customTunings: CustomTunings;
+  scoreView: ScoreViewSetting;
 }
 
 export interface SettingsState extends Settings {
@@ -38,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   audioInputChannel: null,
   noteNames: 'auto',
   customTunings: {},
+  scoreView: 'changes',
 };
 
 export const A4_MIN = 415;
@@ -66,6 +70,7 @@ function sanitize(stored: Partial<Settings> | null): Settings {
     audioInputChannel: sanitizeChannel(s.audioInputChannel),
     noteNames: s.noteNames === 'latin' || s.noteNames === 'letters' ? s.noteNames : 'auto',
     customTunings: sanitizeCustomTunings(s.customTunings),
+    scoreView: s.scoreView === 'original' || s.scoreView === 'adapted' || s.scoreView === 'both' ? s.scoreView : 'changes',
   };
 }
 
@@ -78,6 +83,7 @@ function snapshot(s: SettingsState): Settings {
     audioInputChannel: s.audioInputChannel,
     noteNames: s.noteNames,
     customTunings: s.customTunings,
+    scoreView: s.scoreView,
   };
 }
 

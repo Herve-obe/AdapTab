@@ -16,8 +16,8 @@ le commit `a0fbfeb`.
 | Compilation TypeScript stricte | Zéro erreur | `npm run typecheck` : 0 erreur | Atteint |
 | `any` dans `src/engine` | Aucun | Aucun (règle ESLint `no-explicit-any` en erreur, `npm run lint` : 0 erreur) | Atteint |
 | Tests unitaires | 100 % de réussite | 204 tests sur 204 (détail en section 2) | Atteint |
-| Tests de parcours, Chromium | 100 % de réussite | 20 sur 20, en local et sur GitHub | Atteint |
-| Tests de parcours, WebKit | 100 % de réussite | 19 sur 19 exécutés, sur GitHub seulement ; le parcours 6 n'y est pas exécuté (voir section 2) | Atteint |
+| Tests de parcours, Chromium | 100 % de réussite | 22 sur 22, en local et sur GitHub | Atteint |
+| Tests de parcours, WebKit | 100 % de réussite | 21 sur 21 exécutés, sur GitHub seulement ; le parcours 6 n'y est pas exécuté (voir section 2) | Atteint |
 | Lighthouse mobile, performance | Au moins 85 | 98 | Atteint |
 | Lighthouse mobile, accessibilité | Au moins 95 | 100 | Atteint |
 | Application installable | Oui | Critères vérifiés par script (voir section 3) ; installation réelle non essayée | Atteint, à confirmer sur appareil |
@@ -33,14 +33,15 @@ Aucun test n'est désactivé et aucun seuil n'a été abaissé.
 | Couverture du moteur | `npm run test:coverage` | 96,29 % des lignes de `src/engine` (1 117 sur 1 160), seuil 85 % |
 | Formats | `npm run test:formats` | 5 fichiers, 40 tests réussis sur 40 |
 | Accordeur | `npm run test:audio` | 3 fichiers, 88 tests réussis sur 88 |
-| Parcours | `npm run test:e2e` | Chromium : 20 sur 20. WebKit (GitHub) : 19 réussis, 1 non exécuté. Total GitHub : 39 réussis, 1 non exécuté |
+| Parcours | `npm run test:e2e` | Chromium : 22 sur 22. WebKit (GitHub) : 21 réussis, 1 non exécuté. Total GitHub : 43 réussis, 1 non exécuté |
 
-Les 20 parcours sont les 10 parcours de la section 11.4 (le dixième compte deux tailles d'écran),
+Les 22 parcours sont les 10 parcours de la section 11.4 (le dixième compte deux tailles d'écran),
 4 parcours ajoutés pour la priorité 2 (verrouillage d'un placement, fichiers récents, import MIDI,
-annotation d'une tablature texte) et 5 parcours ajoutés après le premier essai sur téléphone
+annotation d'une tablature texte) et 7 parcours ajoutés après les essais sur téléphone
 (morceau dense sans chevauchement en 390 × 844 puis en paysage, morceau simple en lignes à 100 %,
-plein écran, taille, mise en page d'impression). Ces 5 parcours tournent dans une fenêtre de la
-taille d'un téléphone, pas sur un téléphone : le rendu corrigé reste à confirmer sur l'appareil.
+plein écran, taille, mise en page d'impression, choix de la tablature affichée sur téléphone,
+deux versions ensemble sur grand écran). Les parcours de téléphone tournent dans une fenêtre de
+la taille d'un téléphone, pas sur un téléphone : le rendu reste à confirmer sur l'appareil.
 
 Points à connaître :
 
@@ -94,7 +95,7 @@ sous WebKit.
 
 | Sujet | Cible | Mesure | État |
 | --- | --- | --- | --- |
-| JavaScript du premier chargement, hors alphaTab | Au plus 250 000 octets compressés | 93 186 octets au premier chargement ; 163 118 octets pour tout le JavaScript de l'application hors alphaTab (`npm run budget`) | Atteint |
+| JavaScript du premier chargement, hors alphaTab | Au plus 250 000 octets compressés | 93 419 octets au premier chargement ; 163 459 octets pour tout le JavaScript de l'application hors alphaTab (`npm run budget`) | Atteint |
 | alphaTab | Hors budget, chargé à la demande | 319 614 octets compressés, chargés à la première ouverture d'un morceau | Conforme |
 | Premier affichage | Moins de 2 s sur un téléphone de milieu de gamme | 1,8 s (FCP de Lighthouse, émulation mobile) ; LCP 2,0 s | Atteint en émulation, non mesuré sur un vrai téléphone |
 | Adaptation | Moins de 2 s pour 3 000 notes | 397 ms en local, 328 ms sur GitHub (test du moteur, sous Node) | Atteint |
