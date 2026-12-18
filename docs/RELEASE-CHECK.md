@@ -95,7 +95,7 @@ sous WebKit.
 
 | Sujet | Cible | Mesure | État |
 | --- | --- | --- | --- |
-| JavaScript du premier chargement, hors alphaTab | Au plus 250 000 octets compressés | 93 419 octets au premier chargement ; 163 459 octets pour tout le JavaScript de l'application hors alphaTab (`npm run budget`) | Atteint |
+| JavaScript du premier chargement, hors alphaTab | Au plus 250 000 octets compressés | 93 472 octets au premier chargement ; 163 519 octets pour tout le JavaScript de l'application hors alphaTab (`npm run budget`) | Atteint |
 | alphaTab | Hors budget, chargé à la demande | 319 614 octets compressés, chargés à la première ouverture d'un morceau | Conforme |
 | Premier affichage | Moins de 2 s sur un téléphone de milieu de gamme | 1,8 s (FCP de Lighthouse, émulation mobile) ; LCP 2,0 s | Atteint en émulation, non mesuré sur un vrai téléphone |
 | Adaptation | Moins de 2 s pour 3 000 notes | 397 ms en local, 328 ms sur GitHub (test du moteur, sous Node) | Atteint |

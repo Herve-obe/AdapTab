@@ -143,6 +143,7 @@ export function ScoreView({
     const k = api.settings.display.scale;
     const adapted = stateRef.current.which === 'adapted';
     const showMarks = stateRef.current.marking;
+    const showFingers = showMarks || !adapted;
     const changes = adapted ? docs.applied?.changes : undefined;
     const engineIds = adapted ? docs.applied?.engineIds : undefined;
     const { locks: locked, selectedNote } = useAdapt.getState();
@@ -177,7 +178,8 @@ export function ScoreView({
               const cy = b.y + b.h / 2;
               const kind = showMarks ? changes?.get(note.id) : undefined;
               const engineId = fingersHere ? engineIds?.get(note.id) : undefined;
-              const finger = fingersHere && note.leftHandFinger >= 0 && note.leftHandFinger <= 4 ? note.leftHandFinger : -1;
+              // The adapted tablature alone is bare: no finger number, no change mark.
+              const finger = fingersHere && showFingers && note.leftHandFinger >= 0 && note.leftHandFinger <= 4 ? note.leftHandFinger : -1;
               const mark: Mark = { b, cx, cy, kind, finger, left: b.x, right: b.x + b.w };
               if (kind === 'moved') {
                 const hw = b.w / 2 + 5.5 * k;
@@ -411,12 +413,12 @@ export function ScoreView({
     const docs = getDocs();
     if (!docs) return;
     const fit = fitRef.current;
-    const key = `${useAdapt.getState().source?.name ?? ''}|${docs.trackIndex}|${layout}|${zoom ?? 'fit'}|${printing}`;
+    const key = `${useAdapt.getState().source?.name ?? ''}|${docs.trackIndex}|${layout}|${zoom ?? 'fit'}|${printing}|${marking}`;
     // The spacing found for a piece is kept from one adaptation to the next.
     if (fit.key !== key) fitRef.current = freshFit(key, zoom ?? 1);
     else fit.phase = 'page';
     renderRef.current();
-  }, [revision, layout, which, zoom, printing]);
+  }, [revision, layout, which, zoom, printing, marking]);
 
   // A score made smaller or put on one line for a narrow frame is fitted again when the frame changes
   // (rotation, reading mode). In lines at its chosen size, alphaTab follows the width by itself.
