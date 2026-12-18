@@ -21,9 +21,11 @@ import { ImportPanel } from './ImportPanel';
 import { PlacementPanel } from './PlacementPanel';
 import { PlayerBar } from './PlayerBar';
 import { Legend, ReportPanel } from './ReportPanel';
+import { ScoreToolbar } from './ScoreToolbar';
 import { ScoreView } from './ScoreView';
 import { getDocs, useAdapt } from './store';
 import type { ScoreLayout, Showing } from './store';
+import { usePlayback } from './usePlayback';
 import './adapt.css';
 
 const LEVELS: AdaptLevel[] = ['fingeringOnly', 'sameNotes', 'playableFirst'];
@@ -54,6 +56,11 @@ function Workspace() {
   const state = useAdapt();
   const wide = useWide();
   const [api, setApi] = useState<alphaTab.AlphaTabApi | null>(null);
+  const playback = usePlayback(api);
+  const [reading, setReading] = useState(false);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const wasReading = useRef(false);
   const requestTuner = useSession((s) => s.requestTuner);
   const songTuning = useSession((s) => s.songTuning);
   const { source, tracks, result, computing } = state;
@@ -62,6 +69,41 @@ function Workspace() {
   const title = source?.title ?? '';
   const rhythmUnknown = source?.rhythmUnknown ?? false;
   const adaptable = tracks.filter((track) => track.adaptable);
+
+  // Full screen view: the rest of the page is put aside, and the back button of the phone closes it.
+  const openReading = (): void => {
+    window.history.pushState({ adaptabReading: true }, '');
+    setReading(true);
+  };
+  const closeReading = (): void => {
+    const entry = window.history.state as { adaptabReading?: boolean } | null;
+    if (entry?.adaptabReading) window.history.back();
+    else setReading(false);
+  };
+  useEffect(() => {
+    if (!reading) {
+      if (wasReading.current) openRef.current?.focus();
+      wasReading.current = false;
+      return undefined;
+    }
+    wasReading.current = true;
+    document.documentElement.dataset.reading = 'true';
+    closeRef.current?.focus();
+    const onPop = (): void => setReading(false);
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      const entry = window.history.state as { adaptabReading?: boolean } | null;
+      if (entry?.adaptabReading) window.history.back();
+      else setReading(false);
+    };
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      delete document.documentElement.dataset.reading;
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [reading]);
 
   const trackLabel = (index: number): string => {
     const track = tracks.find((item) => item.index === index);
@@ -77,7 +119,7 @@ function Workspace() {
   };
 
   return (
-    <div className="stack">
+    <div className="stack workspace">
       <section className="card stack no-print" aria-label={title}>
         <div className="row piece-head">
           <h2 className="grow" data-testid="piece-title">
@@ -167,11 +209,20 @@ function Workspace() {
 
       {docs && result ? (
         <>
-          <div className={`scores${showing === 'both' ? ' scores-both' : ''}`} data-computing={computing ? 'true' : 'false'} data-testid="scores" data-showing={showing}>
+          <div
+            className={`scores${showing === 'both' ? ' scores-both' : ''}${reading ? ' reading' : ''}`}
+            data-computing={computing ? 'true' : 'false'}
+            data-testid="scores"
+            data-showing={showing}
+            role={reading ? 'dialog' : undefined}
+            aria-modal={reading ? true : undefined}
+            aria-label={reading ? t('adapt.reading.label') : undefined}
+          >
+            <ScoreToolbar reading={reading} playback={playback} playable={api !== null} onOpen={openReading} onClose={closeReading} openRef={openRef} closeRef={closeRef} />
             {showing !== 'original' ? (
               <section className="score-card" aria-labelledby="score-adapted-title">
                 <h2 id="score-adapted-title">{t('adapt.score.adapted')}</h2>
-                <ScoreView key="adapted" which="adapted" withPlayer label={t('adapt.score.label.adapted', { title })} onApi={setApi} />
+                <ScoreView key="adapted" which="adapted" withPlayer follow={reading} label={t('adapt.score.label.adapted', { title })} onApi={setApi} />
               </section>
             ) : null}
             {showing !== 'adapted' ? (
@@ -181,14 +232,20 @@ function Workspace() {
                   key="original"
                   which="original"
                   withPlayer={showing === 'original'}
+                  follow={reading}
                   label={t('adapt.score.label.original', { title })}
                   onApi={showing === 'original' ? setApi : undefined}
                 />
               </section>
             ) : null}
+            {state.ribbon ? (
+              <p className="muted small ribbon-note no-print" data-testid="ribbon-note">
+                {t('adapt.ribbon.note')}
+              </p>
+            ) : null}
           </div>
           {state.marking ? <Legend /> : null}
-          <PlayerBar api={api} />
+          <PlayerBar api={api} playback={playback} />
           <ReportPanel />
           <PlacementPanel />
           <ExportPanel disabled={computing} />

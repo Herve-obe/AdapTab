@@ -1,60 +1,30 @@
 // Playback: play and pause, tempo from 25 to 150 %, loop over a range of bars
-// (4.2, point 4). The sound bank is fetched at the first playback only.
+// (4.2, point 4).
 
 import type * as alphaTab from '@coderline/alphatab';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { Banner } from '../components/Banner';
 import { Icon } from '../components/Icon';
 import { Switch } from '../components/Switch';
-import { assetUrl, SOUNDFONT_PATH } from './alphatab';
 import { getDocs, useAdapt } from './store';
+import type { Playback } from './usePlayback';
 
-export function PlayerBar({ api }: { api: alphaTab.AlphaTabApi | null }) {
+export function PlayerBar({ api, playback }: { api: alphaTab.AlphaTabApi | null; playback: Playback }) {
   const { t } = useI18n();
   const revision = useAdapt((s) => s.revision);
-  const [playing, setPlaying] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { playing, loading, failed, toggle } = playback;
   const [tempo, setTempo] = useState(100);
   const [loop, setLoop] = useState(false);
   const barCount = getDocs()?.original.masterBars.length ?? 1;
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(barCount);
-  const soundRequested = useRef(false);
-  const wantPlay = useRef(false);
 
   useEffect(() => {
     setFrom(1);
     setTo(getDocs()?.original.masterBars.length ?? 1);
     setLoop(false);
   }, [revision]);
-
-  useEffect(() => {
-    if (!api) return undefined;
-    soundRequested.current = false;
-    const offState = api.playerStateChanged.on((e) => setPlaying(e.state === 1));
-    const offReady = api.playerReady.on(() => {
-      setLoading(false);
-      if (wantPlay.current) {
-        wantPlay.current = false;
-        api.play();
-      }
-    });
-    const offError = api.error.on(() => {
-      if (wantPlay.current) {
-        wantPlay.current = false;
-        setLoading(false);
-        setFailed(true);
-      }
-    });
-    return () => {
-      offState();
-      offReady();
-      offError();
-      setPlaying(false);
-    };
-  }, [api]);
 
   useEffect(() => {
     if (api) api.playbackSpeed = tempo / 100;
@@ -75,25 +45,6 @@ export function PlayerBar({ api }: { api: alphaTab.AlphaTabApi | null }) {
     api.playbackRange = { startTick: first.start, endTick: last.start + last.calculateDuration() };
   }, [api, loop, from, to, revision]);
 
-  const toggle = (): void => {
-    if (!api) return;
-    setFailed(false);
-    if (playing) {
-      api.pause();
-      return;
-    }
-    if (api.isReadyForPlayback) {
-      api.play();
-      return;
-    }
-    wantPlay.current = true;
-    setLoading(true);
-    if (!soundRequested.current) {
-      soundRequested.current = true;
-      api.loadSoundFontFromUrl(assetUrl(SOUNDFONT_PATH), false);
-    }
-  };
-
   return (
     <section className="card stack player no-print" aria-labelledby="player-title">
       <h2 id="player-title">{t('adapt.player.title')}</h2>
@@ -102,7 +53,7 @@ export function PlayerBar({ api }: { api: alphaTab.AlphaTabApi | null }) {
           <Icon name={playing ? 'pause' : 'play'} />
           {playing ? t('action.pause') : t('action.play')}
         </button>
-        <button type="button" className="btn" onClick={() => api?.stop()} disabled={!api}>
+        <button type="button" className="btn" onClick={playback.stop} disabled={!api}>
           <Icon name="stop" />
           {t('action.stop')}
         </button>

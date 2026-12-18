@@ -37,7 +37,8 @@ export type IconName =
   | 'eye'
   | 'eye-off'
   | 'minus'
-  | 'plus';
+  | 'plus'
+  | 'expand';
 
 const PATHS: Record<IconName, ReactNode> = {
   adapt: (
@@ -148,6 +149,7 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   minus: <path d="M5 12h14" />,
+  expand: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
 };
 

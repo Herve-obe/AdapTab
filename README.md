@@ -16,7 +16,7 @@ the device. [English version below](#english).*
 
 | Onglet | Rôle |
 | --- | --- |
-| Adapter | Importe une tablature (Guitar Pro 3 à 8, MusicXML, MIDI, Capella, alphaTex, tablature texte, grille d'accords), calcule un doigté jouable avec le profil de main, marque chaque changement, lit le résultat et l'exporte (Guitar Pro, alphaTex, MIDI, texte, impression). Une note touchée propose ses autres placements, que l'on peut verrouiller. Les derniers fichiers restent disponibles sur l'appareil |
+| Adapter | Importe une tablature (Guitar Pro 3 à 8, MusicXML, MIDI, Capella, alphaTex, tablature texte, grille d'accords), calcule un doigté jouable avec le profil de main, marque chaque changement, lit le résultat et l'exporte (Guitar Pro, alphaTex, MIDI, texte, impression). Une note touchée propose ses autres placements, que l'on peut verrouiller. La tablature s'ajuste à l'écran (taille réglable, plein écran avec suivi de la lecture) Les derniers fichiers restent disponibles sur l'appareil |
 | Accordeur | Accordeur guitare et basse au micro ou par une entrée de carte son (méthode de McLeod), accordages fournis et accordage personnalisé, choix du canal d'une interface multicanale |
 | Accords | Dictionnaire d'accords calculé pour le profil : positions jouables, de la plus facile à la plus difficile, favoris, enchaînement de deux accords avec son coût |
 | Réglages | Profil de main, langue (français, anglais), thème, diapason, conseils, à propos |
@@ -97,7 +97,7 @@ AdapTab adapts guitar and bass tablature to a fretting hand that cannot use one 
 
 | Tab | Purpose |
 | --- | --- |
-| Adapt | Imports a tablature (Guitar Pro 3 to 8, MusicXML, MIDI, Capella, alphaTex, text tablature, chord sheet), computes a fingering playable with the hand profile, marks every change, plays the result and exports it (Guitar Pro, alphaTex, MIDI, text, print). A touched note offers its other placements, which can be locked. The last files stay available on the device |
+| Adapt | Imports a tablature (Guitar Pro 3 to 8, MusicXML, MIDI, Capella, alphaTex, text tablature, chord sheet), computes a fingering playable with the hand profile, marks every change, plays the result and exports it (Guitar Pro, alphaTex, MIDI, text, print). A touched note offers its other placements, which can be locked. The tablature fits the screen (adjustable size, full screen view that follows the playback) The last files stay available on the device |
 | Tuner | Guitar and bass tuner from the microphone or an audio interface input (McLeod method), supplied tunings and a custom tuning, channel choice for a multichannel interface |
 | Chords | Chord dictionary computed for the profile: playable positions, easiest first, favourites, change between two chords with its cost |
 | Settings | Hand profile, language (French, English), theme, concert pitch, advice, about |
