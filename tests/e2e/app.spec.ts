@@ -42,8 +42,9 @@ test('3. original and adapted switch, level change, Guitar Pro and text exports'
   await page.getByRole('radio', { name: 'Originale' }).check({ force: true });
   await expect(page.getByTestId('score-original')).toBeVisible();
   await expect(page.getByTestId('score-adapted')).toHaveCount(0);
-  await page.getByRole('radio', { name: 'Adaptée' }).check({ force: true });
+  await page.getByRole('radio', { name: 'Adaptée seule' }).check({ force: true });
   await expect(page.getByTestId('score-adapted')).toBeVisible();
+  await expect(page.getByTestId('score-original')).toHaveCount(0);
 
   const before = await page.getByTestId('count-moved').textContent();
   await page.getByRole('radio', { name: 'Doigtés seulement' }).check({ force: true });
