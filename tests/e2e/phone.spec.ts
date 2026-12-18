@@ -175,14 +175,15 @@ test('the tablature shown is chosen: original, adapted with its changes, adapted
   // On a phone the two versions together are not offered.
   await expect(choice('Les deux versions')).toHaveCount(0);
 
-  // Adapted only: the frets and their fingers, no change mark, no coloured note.
+  // Adapted only: a bare tablature, no finger number, no change mark, no coloured note.
   await choice('Adaptée seule').check({ force: true });
+  await expect(adapted).toHaveAttribute('data-phase', 'done');
   await expect(adapted.locator(shapes)).toHaveCount(0);
-  expect(await adapted.locator('.mk-finger').count()).toBeGreaterThan(0);
-  await expect(adapted.locator('.mk-finger-changed')).toHaveCount(0);
+  await expect(adapted.locator('.mk-finger')).toHaveCount(0);
   await expect(original).toHaveCount(0);
-  await expect(page.getByTestId('legend').locator('li')).toHaveCount(0);
-  await expect(page.getByTestId('legend')).toContainText('doigts de la main de manche');
+  await expect(page.getByTestId('legend')).toHaveCount(0);
+  // The notes can still be touched to see their other placements.
+  expect(await adapted.locator('.mk-hit').count()).toBeGreaterThan(0);
 
   // Original: the tablature of the file alone, without any mark of the adaptation.
   await choice('Originale').check({ force: true });
@@ -194,9 +195,13 @@ test('the tablature shown is chosen: original, adapted with its changes, adapted
   // The choice is kept for the next piece and the next visit.
   await choice('Adaptée seule').check({ force: true });
   await page.reload();
-  await openDemo(page, 'melody');
+  // The bare view draws no finger, so the piece is opened without waiting for one.
+  await page.getByTestId('demo-melody').click();
+  await page.getByTestId('report').waitFor();
   await expect(choice('Adaptée seule')).toBeChecked();
+  await expect(page.getByTestId('score-adapted')).toHaveAttribute('data-phase', 'done');
   await expect(page.getByTestId('score-adapted').locator(shapes)).toHaveCount(0);
+  await expect(page.getByTestId('score-adapted').locator('.mk-finger')).toHaveCount(0);
 });
 
 test('on a wide screen the two versions can be shown together', async ({ page }) => {

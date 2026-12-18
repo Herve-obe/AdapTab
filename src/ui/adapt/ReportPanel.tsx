@@ -58,12 +58,12 @@ function changesByBar(result: AdaptationResult, starts: number[]): Array<{ bar: 
 export function Legend({ marks }: { marks: boolean }) {
   const { t } = useI18n();
   const hasLocks = useAdapt((s) => Object.keys(s.locks).length > 0);
-  // Without the change marks, only the finger numbers are left to explain.
+  // The adapted tablature alone carries no mark: only a locked placement is left to explain.
   if (!marks) {
+    if (!hasLocks) return null;
     return (
       <section className="legend" aria-label={t('adapt.legend.title')} data-testid="legend">
-        <p className="muted small">{t('adapt.legend.fingers')}</p>
-        {hasLocks ? <p className="muted small">{t('adapt.legend.locked')}</p> : null}
+        <p className="muted small">{t('adapt.legend.locked')}</p>
       </section>
     );
   }
